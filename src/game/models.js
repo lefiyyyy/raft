@@ -127,14 +127,12 @@ function cupModel(water) {
 }
 function stick(len, r, mat = MAT.wood) { return mesh(cylGeo(r, r * 1.1, len, 7, 1), mat); }
 function hookModel(scrap) {
-  const h = stick(0.55, 0.022); h.rotation.x = Math.PI / 2; h.position.z = 0.1;
-  const coil = mesh(new THREE.TorusGeometry(0.05, 0.02, 6, 14), MAT.rope); coil.position.set(0, 0, -0.05);
-  const headMat = scrap ? MAT.iron : MAT.plasticOrange;
-  const arc = mesh(new THREE.TorusGeometry(0.07, 0.014, 6, 14, Math.PI * 1.3), headMat); arc.position.set(0, -0.05, -0.27); arc.rotation.y = Math.PI / 2;
-  const shank = mesh(cylGeo(0.012, 0.012, 0.16, 6), headMat); shank.position.set(0, 0.02, -0.25);
-  const g = group(h, coil, arc, shank);
-  for (let i = 0; i < 3; i++) { const p = mesh(new THREE.ConeGeometry(0.018, 0.06, 5), headMat); p.position.set(Math.cos(i * 2.1) * 0.06, -0.12, -0.27 + Math.sin(i * 2.1) * 0.06); p.rotation.x = Math.PI; g.add(p); }
-  return g;
+  // wooden grip, wrapped rope coil and a three-pronged grappling head
+  const h = stick(0.5, 0.02); h.rotation.x = Math.PI / 2; h.position.z = 0.08;
+  const grip = mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.16, 8), MAT.rope); grip.rotation.x = Math.PI / 2; grip.position.z = 0.22;
+  const coil = mesh(new THREE.TorusGeometry(0.055, 0.018, 6, 16), MAT.rope); coil.position.set(0.0, -0.01, 0.02); coil.rotation.y = Math.PI / 2;
+  const head = hookHeadModel(scrap); head.scale.setScalar(0.85); head.rotation.x = -Math.PI / 2; head.position.z = -0.27;
+  return group(h, grip, coil, head);
 }
 export function hookHeadModel(scrap) {
   const headMat = scrap ? MAT.iron : MAT.plasticOrange;

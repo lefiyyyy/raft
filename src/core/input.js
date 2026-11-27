@@ -53,7 +53,7 @@ export const input = {
     });
     window.addEventListener('blur', () => { this.keys.clear(); this.btn = [false, false, false]; });
     canvas.addEventListener('mousedown', (e) => {
-      if (this.wantLock && !this.locked && !G.isTouch) { this.lock(); }
+      if (this.wantLock && !this.locked && !G.isTouch) { this.lock(); return; } // this click only captures the mouse
       if (e.button < 3) { this.btn[e.button] = true; this.btnPressed[e.button] = true; }
     });
     window.addEventListener('mouseup', (e) => {

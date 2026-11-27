@@ -78,7 +78,8 @@ export const ui = {
     b.on('ending', () => setTimeout(() => this.open('ending'), 3500));
     b.on('labels', () => this.renderHotbar());
     b.on('lock:lost', () => { if (G.started && !this.screen && !this.expectUnlock && !G.isTouch) this.open('pause'); this.expectUnlock = false; });
-    b.on('lock:gained', () => { if (this.screen === 'pause' || this.screen === 'resume') this.close(); });
+    b.on('lock:gained', () => { if (this.screen === 'resume') this.close(); });
+    b.on('lock:error', () => { if (G.started && !this.screen && !G.isTouch) this.open('resume'); });
     this.renderHotbar();
   },
 
@@ -342,6 +343,7 @@ export const ui = {
       case 'ending': this.endingScreen(); break;
       case 'note': this.noteScreen(arg); break;
       case 'confirm': this.confirmScreen(arg); break;
+      case 'resume': this.overlay.innerHTML = '<div class="center-col"><div class="big h" style="font-size:2rem;color:var(--bone)">Click to continue</div></div>'; this.overlay.style.cursor = 'pointer'; this.overlay.onclick = () => { this.overlay.style.cursor = ''; this.close(); }; break;
     }
   },
   closeSub() { this.cursor = null; this.cursorEl.classList.add('hidden'); this.tip.classList.add('hidden'); },
