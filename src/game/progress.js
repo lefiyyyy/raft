@@ -143,6 +143,7 @@ export const progress = {
 
   quest() { return QUESTS[G.state.quest] || null; },
   questDesc(q) {
+    if (G.isTouch && q.id === 'look') return 'Drag the right side of the screen to look around. Use the left thumb-stick to move.';
     const lbl = (a) => G.keyLabel(a);
     return q.desc.replace(/\{(\w+)\}/g, (m, a) => lbl(a));
   },

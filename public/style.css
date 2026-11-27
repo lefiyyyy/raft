@@ -191,7 +191,7 @@ html, body {
 #title .logo .w { font-family: 'Barlow Condensed'; font-weight: 700; font-size: clamp(3.2rem, 11vmin, 9rem); letter-spacing: 0.18em; line-height: 0.9; color: var(--bone);
   background: linear-gradient(180deg, #fff7e6 10%, #e7cf9c 55%, #9c7432 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 6px 26px rgba(0,0,0,0.55)); padding-left: .18em; }
-#title .logo .tag { font-family: 'Barlow Condensed'; font-weight: 600; letter-spacing: 0.55em; text-transform: uppercase; font-size: clamp(0.9rem, 2vmin, 1.3rem); color: var(--seaglass); margin-top: 0.6rem; padding-left: .55em; }
+#title .logo .tag { font-family: 'Barlow Condensed'; font-weight: 700; letter-spacing: 0.55em; text-transform: uppercase; font-size: clamp(0.95rem, 2.2vmin, 1.35rem); color: #e8fff8; margin-top: 0.6rem; padding-left: .55em; text-shadow: 0 2px 12px rgba(0,30,40,0.9), 0 0 2px rgba(0,0,0,0.8); }
 #title .logo svg { width: min(30rem, 60vw); height: 2.2rem; margin-top: .6rem; }
 #title .menu { display: flex; flex-direction: column; gap: .7rem; align-items: center; }
 #title .menu .cta { font-size: 1.5rem; padding: .75em 2.6em; }
@@ -221,6 +221,9 @@ html, body {
 .invwrap .left { width: min(30rem, 45vw); }
 .invwrap .right { width: min(36rem, 48vw); }
 .invwrap .right.chestp { align-self: center; }
+.invwrap .grid5 { grid-template-columns: repeat(5, min(4.6rem, 8.4vh)); justify-content: space-between; }
+.invwrap .equip { grid-template-columns: repeat(3, min(4.6rem, 8.4vh)) 1fr; }
+.invwrap .left { width: auto; min-width: min(24rem, 44vw); }
 .sec { font-family: 'Barlow Condensed'; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--brass); font-size: .95rem; margin: .4rem 0 .5rem; display: flex; justify-content: space-between; align-items: center; }
 .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
 .grid5 .slot, .equip .slot { width: auto; height: auto; aspect-ratio: 1; cursor: pointer; }
@@ -334,6 +337,7 @@ html, body {
 .touch .tb.big { width: 6rem; height: 6rem; font-size: 1.15rem; border-color: var(--brass); }
 .touch .tb:active, .touch .tb.on { background: rgba(225,179,92,0.4); }
 
+@media (max-width: 980px) { .sec span:last-child { display: none; } }
 @media (max-height: 560px) {
   .tracker { width: 15.5rem; }
   .tracker .q .ds { font-size: .9rem; }

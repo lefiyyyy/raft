@@ -255,6 +255,7 @@ export const ui = {
     this.renderTracker();
     const fps = $('.fps', this.hud); fps.classList.toggle('hidden', !G.settings.showFps); if (G.settings.showFps) fps.textContent = Math.round(G.fps) + ' fps · ' + G.quality;
     this.hud.classList.toggle('off', !G.started || this.screen === 'title' || this.screen === 'ending');
+    if (G.isTouch && this.touch) this.touch.setVisible(G.started && !G.menuOpen);
   },
   setGauge(k, v, n) {
     const g = this.g[k]; v = clamp(v, 0, 1);

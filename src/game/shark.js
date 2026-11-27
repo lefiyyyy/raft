@@ -126,7 +126,7 @@ function buildSharkMesh() {
   add(withS(bodyGeo()), skin);
   // dorsal fin (s .3 -> .46)
   const dor = finGeo([[0, 0], [0.04, 0.09], [0.1, 0.165], [0.125, 0.17], [0.12, 0.13], [0.135, 0.06], [0.17, 0.0]], 0.012);
-  dor.rotateY(Math.PI / 2); dor.translate(0, 0.095, 0.5 - 0.3); add(withS(dor), finMat);
+  dor.scale(1.12, 1.22, 1); dor.rotateY(Math.PI / 2); dor.translate(0, 0.095, 0.5 - 0.29); add(withS(dor), finMat);
   // second dorsal + anal
   const d2 = finGeo([[0, 0], [0.02, 0.03], [0.035, 0.035], [0.04, 0.0]], 0.006); d2.rotateY(Math.PI / 2); d2.translate(0, 0.05, 0.5 - 0.74); add(withS(d2), finMat);
   const an = finGeo([[0, 0], [0.02, -0.028], [0.035, -0.03], [0.04, 0.0]], 0.006); an.rotateY(Math.PI / 2); an.translate(0, -0.04, 0.5 - 0.75); add(withS(an), finMat);
@@ -244,7 +244,8 @@ export const shark = {
     this.state = 'dead'; this.timer = 120; this.harvested = false; this.mouth = 0.2;
     audio.play('splash_big', { pos: this.pos, vol: 1 });
     G.bus.emit('shark:killed', this.tier, this.boss);
-    this.respawnT = (G.settings.difficulty === 'hard' ? 110 : 170) + (this.boss ? 9999 : 0);
+    this.respawnT = (G.settings.difficulty === 'hard' ? 110 : 170) + (this.boss ? 90 : 0);
+    if (this.boss) { this.boss = false; this.tier = 3; }
   },
   harvest() {
     if (this.state !== 'dead' || this.harvested) return null;
@@ -466,10 +467,10 @@ export const shark = {
     const finY = this.pos.y + 0.27 * this.len;
     if (this.state !== 'dead' && finY > surf - 0.05 && this.pos.y < surf) {
       this.forward(_a);
-      const fx = this.pos.x + _a.x * this.len * 0.1, fz = this.pos.z + _a.z * this.len * 0.1;
-      ocean.addFoam(fx, fz, 0.6 + this.speed * 0.08, 0.05 + this.speed * 0.03);
+      const fx = this.pos.x + _a.x * this.len * 0.12, fz = this.pos.z + _a.z * this.len * 0.12;
+      ocean.addFoam(fx, fz, 0.35 + this.speed * 0.05, 0.02 + this.speed * 0.012);
       this.finWake -= dt;
-      if (this.finWake <= 0) { this.finWake = 0.18; ocean.ring(fx, fz, 1.5 + this.speed * 0.2, 1.4, 0.18); if (this.speed > 4) particles.spray(_b.set(fx, surf, fz), 0.25); }
+      if (this.finWake <= 0) { this.finWake = 0.22; ocean.ring(fx, fz, 1.2 + this.speed * 0.15, 1.2, 0.1); if (this.speed > 4) particles.spray(_b.set(fx, surf, fz), 0.25); }
     }
     // underwater tension loop
     const dPlayer = G.player ? G.player.world.distanceTo(this.pos) : 100;

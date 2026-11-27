@@ -52,7 +52,7 @@ async function boot() {
   setLoading(0.02, TIPS[Math.floor(Math.random() * TIPS.length)]);
   await sdk.init();
   sdk.loadingStart();
-  G.isTouch = sdk.deviceType() !== 'desktop';
+  G.isTouch = sdk.deviceType() !== 'desktop' || /[?&]touch\b/.test(location.search);
   // settings saved before quality detection
   try { const s = JSON.parse(sdk.dataGet('driftwake_settings_v1') || 'null'); if (s) Object.assign(G.settings, s); } catch (e) { /* ignore */ }
   G.quality = pickQuality();
@@ -99,7 +99,7 @@ async function boot() {
   await new Promise((r) => setTimeout(r, 0));
   buildIcons(renderer);
   ui.init();
-  if (G.isTouch) touch.init(document.getElementById('ui'), ui);
+  if (G.isTouch) { touch.init(document.getElementById('ui'), ui); ui.touch = touch; touch.setVisible(false); }
   post.init(renderer, scene, camera, G.viewScene, G.viewCam);
   post.setSize(window.innerWidth, window.innerHeight);
   setLoading(0.92, 'Warming up shaders…');
@@ -124,6 +124,7 @@ async function boot() {
   G.bus.on('settings', () => { camera.fov = G.settings.fov; camera.updateProjectionMatrix(); });
 
   let last = performance.now(), fpsAcc = 0, fpsN = 0, adaptT = 0;
+  const sunProj = new THREE.Vector3(), camFwd = new THREE.Vector3();
   G.fps = 60;
   const frame = (now) => {
     requestAnimationFrame(frame);
@@ -153,6 +154,13 @@ async function boot() {
     gu.uDamage.value = G.hurtFlash;
     gu.uLowHP.value = G.started ? Math.max(0, 1 - player.hp / 30) : 0;
     gu.uNight.value = env.night;
+    {
+      const sp = sunProj.copy(env.sunDir).multiplyScalar(1000).add(camera.position).project(camera);
+      camera.getWorldDirection(camFwd);
+      let vis = camFwd.dot(env.sunDir) > 0 ? Math.max(0, 1 - Math.max(Math.abs(sp.x), Math.abs(sp.y)) * 0.75) : 0;
+      vis *= (1 - env.storm) * Math.max(0, Math.min(1, (env.sunElev + 0.02) * 12)) * (U.uCamUnder.value ? 0 : 1) * (1 - env.cover * 0.5);
+      gu.uSunPos.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5); gu.uSunVis.value = vis;
+    }
     gu.uSat.value = 1.08 - env.storm * 0.25 - (G.started && player.dead ? 0.8 : 0);
     gu.uFade.value = G.started && player.dead ? Math.min(0.7, (gu.uFade.value || 0) + dt * 0.5) : Math.max(0, gu.uFade.value - dt * 2);
     if (U.uCamUnder.value) { scene.fog.color.copy(env.uwColor); scene.fog.density = 0.055 + env.night * 0.02; }

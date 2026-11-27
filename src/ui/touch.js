@@ -5,7 +5,7 @@ import { input } from '../core/input.js';
 export const touch = {
   init(root, ui) {
     const T = input.touch;
-    const wrap = document.createElement('div'); wrap.className = 'touch'; root.appendChild(wrap);
+    const wrap = document.createElement('div'); wrap.className = 'touch'; root.insertBefore(wrap, ui.overlay);
     this.wrap = wrap;
     const zoneL = document.createElement('div'); zoneL.className = 'zone'; Object.assign(zoneL.style, { left: 0, top: '20%', width: '40%', bottom: 0 });
     const zoneR = document.createElement('div'); zoneR.className = 'zone'; Object.assign(zoneR.style, { left: '40%', top: 0, right: 0, bottom: 0 });

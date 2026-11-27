@@ -69,7 +69,7 @@ export function patchUnderwater(mat, opts = {}) {
             ${caust ? 'gl_FragColor.rgb += gl_FragColor.rgb * uwCaustic(vUWPos.xz) * 2.2 * uSunI * exp(-uwD*0.16) * smoothstep(0.0,0.4,uwD);' : ''}
             if (uCamUnder < 0.5) {
               float att = 1.0 - exp(-uwD * uUWDensity);
-              gl_FragColor.rgb = mix(gl_FragColor.rgb, uUWColor, att);
+              gl_FragColor.rgb = mix(gl_FragColor.rgb, uUWColor * mix(1.0, 0.3, smoothstep(3.0, 28.0, uwD)), att);
             }
           }
         }

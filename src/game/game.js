@@ -106,7 +106,7 @@ export const game = {
     if (fresh || !this._save) {
       G.state = freshState();
       inv.reset(); raft.newRaft(); player.reset(); player.pos.set(0.75, C.DECK, 0.75); player.hp = 100; player.food = 82; player.water = 78; player.o2 = 30; player.yaw = Math.atan2(-Math.cos(G.state.currentDir), -Math.sin(G.state.currentDir)); player.pitch = -0.12;
-      islands.clear(); debris.clear(); islands.nextAt = 380;
+      islands.clear(); debris.clear(); islands.nextAt = 150;
       env.timeOfDay = 0.29; env.day = 1; env.setWeather('clear');
       shark.alive = false; shark.obj.visible = false; shark.tier = 0; shark.respawnT = 35;
       inv.add('hook_plastic', 1, true);
@@ -163,6 +163,12 @@ export const game = {
     G.flow.set(-this.V.x, -this.V.y);
     // islands block the raft
     if (islands.raftBlock(raft.radius || 2)) { this.V.multiplyScalar(0.5); }
+    // Vesper Station is fixed in the world: don't let the raft sail through it
+    {
+      const vx2 = s.dest.x - (s.raftWorld.x + this.V.x * dt), vz2 = s.dest.z - (s.raftWorld.z + this.V.y * dt);
+      const minD = 46 * 1.12 + (raft.radius || 2);
+      if (Math.hypot(vx2, vz2) < minD && Math.hypot(vx2, vz2) < Math.hypot(s.dest.x - s.raftWorld.x, s.dest.z - s.raftWorld.z)) { this.V.set(0, 0); G.flow.set(0, 0); }
+    }
     s.raftWorld.x += this.V.x * dt; s.raftWorld.z += this.V.y * dt;
     s.travel += Math.hypot(this.V.x, this.V.y) * dt;
     ocean.raftWorld.set(s.raftWorld.x, s.raftWorld.z);

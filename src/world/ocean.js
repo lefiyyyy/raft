@@ -387,7 +387,7 @@ export const ocean = {
     u.uEnv.value = env.envCube;
     u.uDetailOff.value.set(((this.raftWorld.x % 200) + 200) % 200, ((this.raftWorld.y % 200) + 200) % 200);
     this.abyss.position.x = camera.position.x; this.abyss.position.z = camera.position.z;
-    this.abyssMat.color.copy(env.deepColor).multiplyScalar(0.55);
+    this.abyssMat.color.copy(env.uwColor).multiplyScalar(0.3);
     const under = U.uCamUnder.value > 0.5;
     this.abyss.visible = !under; this.abyssDome.visible = under;
     if (under) { this.abyssDome.position.copy(camera.position); this.abyssDome.material.color.copy(env.uwColor).multiplyScalar(0.6); }

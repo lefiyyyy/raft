@@ -12,13 +12,14 @@ const GradeShader = {
   uniforms: {
     tDiffuse: { value: null }, uTime: { value: 0 }, uUnder: { value: 0 }, uDamage: { value: 0 }, uLowHP: { value: 0 },
     uVig: { value: 0.32 }, uGrain: { value: 0.035 }, uSat: { value: 1.08 }, uContrast: { value: 1.06 }, uUWCol: { value: new THREE.Color() },
-    uNight: { value: 0 }, uFade: { value: 0 }, uSleep: { value: 0 }, uAspect: { value: 1.7 }, uTint: { value: new THREE.Color(1, 1, 1) }
+    uNight: { value: 0 }, uFade: { value: 0 }, uSleep: { value: 0 }, uAspect: { value: 1.7 }, uTint: { value: new THREE.Color(1, 1, 1) },
+    uSunPos: { value: new THREE.Vector2(0.5, 0.5) }, uSunVis: { value: 0 }
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse; uniform float uTime; uniform float uUnder; uniform float uDamage; uniform float uLowHP;
     uniform float uVig; uniform float uGrain; uniform float uSat; uniform float uContrast; uniform vec3 uUWCol; uniform float uNight;
-    uniform float uFade; uniform float uSleep; uniform float uAspect; uniform vec3 uTint;
+    uniform float uFade; uniform float uSleep; uniform float uAspect; uniform vec3 uTint; uniform vec2 uSunPos; uniform float uSunVis;
     varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     void main(){
@@ -44,6 +45,20 @@ const GradeShader = {
       col = mix(vec3(l), col, uSat);
       col = (col - 0.18) * uContrast + 0.18;
       col = max(col, 0.0) * uTint;
+      // sun glare: soft halo, anamorphic streak and faint lens ghosts
+      if (uSunVis > 0.001) {
+        vec2 sd = (vUv - uSunPos) * vec2(uAspect, 1.0);
+        float halo = exp(-length(sd) * 7.0) * 0.28 + exp(-abs(sd.y) * 110.0) * exp(-abs(sd.x) * 2.6) * 0.1;
+        col += vec3(1.0, 0.86, 0.66) * halo * uSunVis;
+        vec2 ax = vec2(0.5) - uSunPos;
+        for (int i = 0; i < 4; i++) {
+          float t = 0.45 + float(i) * 0.42;
+          vec2 gp = uSunPos + ax * t * 2.0;
+          float r = 0.025 + 0.022 * float(i);
+          float gh = smoothstep(r, r * 0.55, length((vUv - gp) * vec2(uAspect, 1.0)));
+          col += mix(vec3(0.35, 0.6, 1.0), vec3(1.0, 0.7, 0.35), float(i) / 3.0) * gh * 0.045 * uSunVis;
+        }
+      }
       // vignette
       vec2 vv = (vUv - 0.5) * vec2(uAspect, 1.0);
       float vig = 1.0 - dot(vv, vv) * (uVig + uUnder*0.6 + uLowHP*0.5);

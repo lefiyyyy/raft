@@ -53,7 +53,7 @@ function makeTerrainMat() {
             float cb = texture2D(uNoise, vTW.xz*0.143 - vec2(uTime*0.017, -uTime*0.024)).g;
             float caus = pow(clamp(1.0 - abs(ca-cb)*3.2, 0.0, 1.0), 7.0);
             gl_FragColor.rgb += gl_FragColor.rgb * caus * 2.4 * uSunI * exp(-d*0.12);
-            if (uCamUnder < 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, uUWColor, 1.0 - exp(-d*0.32));
+            if (uCamUnder < 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, uUWColor * mix(1.0, 0.3, smoothstep(3.0, 28.0, d)), 1.0 - exp(-d*0.32));
           }
         }
         #include <fog_fragment>`);
@@ -65,10 +65,10 @@ function makeTerrainMat() {
 function grassTex() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   const g = c.getContext('2d');
-  for (let i = 0; i < 40; i++) {
-    const x = 10 + Math.random() * 108, h = 60 + Math.random() * 60, lean = (Math.random() - 0.5) * 30;
-    g.strokeStyle = `hsl(${70 + Math.random() * 30}, ${40 + Math.random() * 20}%, ${22 + Math.random() * 20}%)`;
-    g.lineWidth = 2 + Math.random() * 2;
+  for (let i = 0; i < 70; i++) {
+    const x = 6 + Math.random() * 116, h = 40 + Math.random() * 80, lean = (Math.random() - 0.5) * 50;
+    g.strokeStyle = `hsl(${62 + Math.random() * 34}, ${35 + Math.random() * 25}%, ${24 + Math.random() * 24}%)`;
+    g.lineWidth = 0.8 + Math.random() * 1.6; g.lineCap = 'round';
     g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.5, x + lean, 128 - h); g.stroke();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -118,7 +118,7 @@ function palmVariant(seed) {
 function initShared() {
   if (terrainMat) return;
   terrainMat = makeTerrainMat();
-  grassMat = plain(0xffffff, { map: grassTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, key: 'grass' });
+  grassMat = plain(0xd8e0c0, { map: grassTex(), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.95, key: 'grass' });
   palmVariants = [11, 23, 37, 51].map(palmVariant);
   coralMats = [0xe2725b, 0xf2b84b, 0xb35ea8, 0x5ec2b7, 0xe6e2d3].map((c) => plain(c, { roughness: 0.8, key: 'coral' + c }));
   const bg = [];
@@ -256,7 +256,7 @@ class Island {
     }
     // grass (instanced crossed quads)
     const nG = G.quality === 'low' ? 120 : 360;
-    const gq = merge([new THREE.PlaneGeometry(0.9, 0.6).translate(0, 0.3, 0), new THREE.PlaneGeometry(0.9, 0.6).translate(0, 0.3, 0).rotateY(Math.PI / 2)]);
+    const gq = merge([new THREE.PlaneGeometry(0.7, 0.42).translate(0, 0.2, 0), new THREE.PlaneGeometry(0.7, 0.42).translate(0, 0.2, 0).rotateY(Math.PI / 3), new THREE.PlaneGeometry(0.7, 0.42).translate(0, 0.2, 0).rotateY(-Math.PI / 3)]);
     const gi = new THREE.InstancedMesh(gq, grassMat, nG); let gc = 0;
     const mtx = new THREE.Matrix4();
     for (let i = 0; i < nG * 2 && gc < nG; i++) {
