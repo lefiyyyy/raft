@@ -143,6 +143,7 @@ async function boot() {
       if (s !== G.dprScale) { G.dprScale = s; renderer.setPixelRatio(G.dprMax * s); post.setSize(window.innerWidth, window.innerHeight); }
     }
     if (sdk.adPlaying) { input.endFrame(); return; }
+    input.edgeTurn(dt);
     game.update(dt * (G.timeScale || 1));
     env.follow(camera, player.world.lengthSq() ? player.world : camera.position, dt);
     // post uniforms

@@ -53,30 +53,51 @@ export const input = {
     });
     window.addEventListener('blur', () => { this.keys.clear(); this.btn = [false, false, false]; });
     canvas.addEventListener('mousedown', (e) => {
-      if (this.wantLock && !this.locked && !G.isTouch) { this.lock(); return; } // this click only captures the mouse
+      if (this.wantLock && !this.locked && !this.noLock && !G.isTouch) { this.lock(); return; } // this click only captures the mouse
       if (e.button < 3) { this.btn[e.button] = true; this.btnPressed[e.button] = true; }
     });
     window.addEventListener('mouseup', (e) => {
       if (e.button < 3) { if (this.btn[e.button]) this.btnReleased[e.button] = true; this.btn[e.button] = false; }
     });
     window.addEventListener('mousemove', (e) => {
-      if (this.locked) { this.dx += e.movementX || 0; this.dy += e.movementY || 0; }
+      if (this.locked || (this.noLock && this.wantLock && !G.menuOpen)) { this.dx += e.movementX || 0; this.dy += e.movementY || 0; }
+      const r = canvas.getBoundingClientRect();
+      this.mx = (e.clientX - r.left) / r.width; this.my = (e.clientY - r.top) / r.height; this.inside = true;
     });
+    document.addEventListener('mouseleave', () => { this.inside = false; });
     canvas.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('contextmenu', (e) => { if (G.started) e.preventDefault(); });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
+      if (this.locked) { this.noLock = false; canvas.style.cursor = ''; }
       if (was && !this.locked) { this.btn = [false, false, false]; G.bus.emit('lock:lost'); }
       if (this.locked) G.bus.emit('lock:gained');
     });
-    document.addEventListener('pointerlockerror', () => { G.bus.emit('lock:error'); });
+    document.addEventListener('pointerlockerror', () => {
+      // Embedded frames may refuse mouse capture: fall back to free mouse-look.
+      if (this.locked) return;
+      const first = !this.noLock;
+      this.noLock = true; canvas.style.cursor = 'none';
+      if (first) G.bus.emit('lock:error');
+    });
+    if (!canvas.requestPointerLock) { this.noLock = true; }
     this.loadLabels();
   },
 
+  // Free-look fallback: keep turning while the cursor rests near a screen edge.
+  edgeTurn(dt) {
+    if (!this.noLock || !this.wantLock || G.menuOpen || G.isTouch || !this.inside) return;
+    const z = 0.08;
+    if (this.mx < z) this.dx -= ((z - this.mx) / z) * 1100 * dt;
+    else if (this.mx > 1 - z) this.dx += ((this.mx - (1 - z)) / z) * 1100 * dt;
+    if (this.my < z) this.dy -= ((z - this.my) / z) * 600 * dt;
+    else if (this.my > 1 - z) this.dy += ((this.my - (1 - z)) / z) * 600 * dt;
+  },
+
   lock() {
-    if (G.isTouch || this.locked) return;
+    if (G.isTouch || this.locked || this.noLock) return;
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
       if (p && p.catch) p.catch(() => { try { this.canvas.requestPointerLock(); } catch (e) { /* ignore */ } });

@@ -79,7 +79,7 @@ export const ui = {
     b.on('labels', () => this.renderHotbar());
     b.on('lock:lost', () => { if (G.started && !this.screen && !this.expectUnlock && !G.isTouch) this.open('pause'); this.expectUnlock = false; });
     b.on('lock:gained', () => { if (this.screen === 'resume') this.close(); });
-    b.on('lock:error', () => { if (G.started && !this.screen && !G.isTouch) this.open('resume'); });
+    b.on('lock:error', () => { if (G.started && !G.isTouch) this.banner('Free-look mode', 'Mouse capture is blocked here. Move the mouse to look; rest it at a screen edge to keep turning.'); });
     this.renderHotbar();
   },
 
