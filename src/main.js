@@ -1,0 +1,178 @@
+// Boot: SDK, renderer, asset loading, systems, main loop.
+import * as THREE from 'three';
+import { G } from './core/ctx.js';
+import { sdk } from './core/sdk.js';
+import { input } from './core/input.js';
+import { audio } from './core/audio.js';
+import { loadTextures } from './core/assets.js';
+import { env } from './world/env.js';
+import { ocean } from './world/ocean.js';
+import { particles } from './world/particles.js';
+import { post } from './world/post.js';
+import { game } from './game/game.js';
+import { buildIcons } from './ui/icons.js';
+import { ui } from './ui/ui.js';
+import { touch } from './ui/touch.js';
+import { player } from './game/player.js';
+import { U } from './core/shared.js';
+import { shark } from './game/shark.js';
+import { islands } from './world/islands.js';
+import { raft } from './game/raft.js';
+import { inv } from './game/inventory.js';
+import { debris } from './world/debris.js';
+import { tools } from './game/tools.js';
+import { progress } from './game/progress.js';
+import { STATIONS } from './game/stations.js';
+
+const TIPS = [
+  'Hold the mouse button to charge your hook, release to throw.',
+  'Barrels hide rare loot — circuit boards, blueprints, seeds.',
+  'Boil seawater in a purifier. Never drink it straight.',
+  'Strike the shark when it bites your raft and it will flee.',
+  'Drop anchor beside an island before you swim ashore.',
+  'At night, glimmerfish rise. They heal more than any meal.',
+  'Gnash comes back after every defeat — bigger each time.'
+];
+
+function setLoading(p, text) {
+  const bar = document.querySelector('#loading .bar i'); if (bar) bar.style.width = Math.round(p * 100) + '%';
+  if (text) { const t = document.querySelector('#loading .tip'); if (t) t.textContent = text; }
+}
+
+function pickQuality() {
+  const q = G.settings.quality;
+  if (q && q !== 'auto') return q;
+  if (G.isTouch) return 'low';
+  const mem = navigator.deviceMemory || 8; const cores = navigator.hardwareConcurrency || 8;
+  if (mem <= 4 || cores <= 4) return 'medium';
+  return 'high';
+}
+
+async function boot() {
+  setLoading(0.02, TIPS[Math.floor(Math.random() * TIPS.length)]);
+  await sdk.init();
+  sdk.loadingStart();
+  G.isTouch = sdk.deviceType() !== 'desktop';
+  // settings saved before quality detection
+  try { const s = JSON.parse(sdk.dataGet('driftwake_settings_v1') || 'null'); if (s) Object.assign(G.settings, s); } catch (e) { /* ignore */ }
+  G.quality = pickQuality();
+
+  const container = document.getElementById('game');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, alpha: false });
+  } catch (e) {
+    document.querySelector('#loading .tip').textContent = 'Your browser could not start WebGL. Please enable hardware acceleration or try another browser.';
+    return;
+  }
+  G.renderer = renderer;
+  const maxDpr = G.quality === 'ultra' ? 2 : G.quality === 'high' ? 1.5 : G.quality === 'medium' ? 1.25 : 1;
+  G.dprMax = Math.min(window.devicePixelRatio || 1, maxDpr); G.dprScale = 1;
+  renderer.setPixelRatio(G.dprMax);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+  renderer.shadowMap.enabled = G.quality !== 'low';
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  container.appendChild(renderer.domElement);
+  renderer.domElement.tabIndex = 0;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(G.settings.fov, window.innerWidth / window.innerHeight, 0.06, 6000);
+  camera.position.set(0, 2, 6);
+  G.scene = scene; G.camera = camera; G.env = env;
+  input.init(renderer.domElement);
+
+  // audio decode can run while the context is still suspended
+  audio.init();
+  const audioP = audio.loadAll();
+
+  await loadTextures(renderer, (p) => setLoading(0.05 + p * 0.55));
+  setLoading(0.62, 'Building the sea…');
+  await new Promise((r) => setTimeout(r, 0));
+  env.init(scene, renderer);
+  ocean.init(scene, renderer);
+  particles.init(scene);
+  game.init(scene, camera);
+  setLoading(0.8, 'Carving icons…');
+  await new Promise((r) => setTimeout(r, 0));
+  buildIcons(renderer);
+  ui.init();
+  if (G.isTouch) touch.init(document.getElementById('ui'), ui);
+  post.init(renderer, scene, camera, G.viewScene, G.viewCam);
+  post.setSize(window.innerWidth, window.innerHeight);
+  setLoading(0.92, 'Warming up shaders…');
+  // compile + first frames
+  env.follow(camera, new THREE.Vector3(), 1);
+  game.update(0.016);
+  renderer.compile(scene, camera);
+  post.render();
+  setLoading(1);
+
+  ui.open('title');
+  if (location.search.includes('debug')) window.__dw = { STATIONS, input, G, game, shark, islands, raft, player, env, inv, ui, debris, tools, progress, ocean, camera, THREE };
+  const ld = document.getElementById('loading');
+  ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
+  sdk.loadingStop();
+  audioP.then(() => {});
+
+  window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
+  window.addEventListener('pagehide', () => game.save());
+  window.addEventListener('beforeunload', () => game.save());
+  G.bus.on('settings', () => { camera.fov = G.settings.fov; camera.updateProjectionMatrix(); });
+
+  let last = performance.now(), fpsAcc = 0, fpsN = 0, adaptT = 0;
+  G.fps = 60;
+  const frame = (now) => {
+    requestAnimationFrame(frame);
+    let dt = (now - last) / 1000; last = now;
+    if (dt > 0.1) dt = 0.1;
+    if (dt <= 0) return;
+    G.dt = dt; G.realT += dt; G.frame++;
+    // fps + dynamic resolution
+    fpsAcc += dt; fpsN++;
+    if (fpsAcc > 1) { G.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+    adaptT += dt;
+    if (adaptT > 2.5 && G.started && G.settings.quality === 'auto') {
+      adaptT = 0;
+      let s = G.dprScale;
+      if (G.fps < 42) s = Math.max(0.55, s - 0.12); else if (G.fps > 57 && s < 1) s = Math.min(1, s + 0.08);
+      if (s !== G.dprScale) { G.dprScale = s; renderer.setPixelRatio(G.dprMax * s); post.setSize(window.innerWidth, window.innerHeight); }
+    }
+    if (sdk.adPlaying) { input.endFrame(); return; }
+    game.update(dt * (G.timeScale || 1));
+    env.follow(camera, player.world.lengthSq() ? player.world : camera.position, dt);
+    // post uniforms
+    const gu = post.grade.uniforms;
+    gu.uTime.value = G.realT;
+    gu.uUnder.value += ((U.uCamUnder.value ? 1 : 0) - gu.uUnder.value) * Math.min(1, dt * 10);
+    gu.uUWCol.value.copy(env.uwColor);
+    G.hurtFlash = Math.max(0, (G.hurtFlash || 0) - dt * 1.6);
+    gu.uDamage.value = G.hurtFlash;
+    gu.uLowHP.value = G.started ? Math.max(0, 1 - player.hp / 30) : 0;
+    gu.uNight.value = env.night;
+    gu.uSat.value = 1.08 - env.storm * 0.25 - (G.started && player.dead ? 0.8 : 0);
+    gu.uFade.value = G.started && player.dead ? Math.min(0.7, (gu.uFade.value || 0) + dt * 0.5) : Math.max(0, gu.uFade.value - dt * 2);
+    if (U.uCamUnder.value) { scene.fog.color.copy(env.uwColor); scene.fog.density = 0.055 + env.night * 0.02; }
+    particles.setScale(renderer.domElement.height / renderer.getPixelRatio() * renderer.getPixelRatio(), scene.fog.color, scene.fog.density);
+    ui.update(dt);
+    post.render();
+    input.endFrame();
+  };
+  requestAnimationFrame(frame);
+
+  function onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    post.setSize(w, h);
+  }
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const t = document.querySelector('#loading .tip');
+  if (t) t.textContent = 'Something went wrong while loading. Please refresh the page.';
+});

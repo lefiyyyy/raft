@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#02090c">
+  <title>Driftwake – Ocean Survival</title>
+  <meta name="description" content="Drift on a tiny raft, hook debris, build your floating home, fight off a relentless shark and find Vesper Station.">
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game"></div>
+  <div id="ui"></div>
+  <div id="loading">
+    <div class="w">DRIFTWAKE</div>
+    <svg class="wave" viewBox="0 0 120 16"><path d="M0 8 Q15 0 30 8 T60 8 T90 8 T120 8" fill="none" stroke="#e1b35c" stroke-width="2"/></svg>
+    <div class="bar"><i></i></div>
+    <div class="tip">Loading…</div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
