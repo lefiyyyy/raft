@@ -1,9 +1,9 @@
 {
-  "name": "driftwake",
+  "name": "raftbite",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "DRIFTWAKE - an ocean survival game for CrazyGames",
+  "description": "RAFTBITE - a raft and shark survival game for CrazyGames",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

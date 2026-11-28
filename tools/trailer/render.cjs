@@ -25,6 +25,10 @@ const fs = require('fs'); const path = require('path');
     body.v-cine #hud > *:not(.juice):not(.lootwrap):not(.banner) { visibility: hidden !important; }
     body:not(.v-banner) #hud .banner { visibility: hidden !important; }
     body.v-game #hud .tracker, body.v-game #hud .clock, body.v-game #hud .feed, body.v-game #hud .toastwrap, body.v-game #hud .boostchips, body.v-game #hud .fps, body.v-game #hud .achwrap, body.v-game #hud .heldname, body.v-game #hud #prompt, body.v-game #hud .hunt { visibility: hidden !important; }
+    #hud .ft { font-size: 2.3rem !important; } #hud .ft.crit { font-size: 3.6rem !important; } #hud .ft.screen.pearl { font-size: 2.6rem !important; }
+    #hud .combo span { font-size: 2.2rem !important; } #hud .combo b { font-size: 6rem !important; }
+    #hud .perfect { font-size: 2.8rem !important; } #hud .lvburst .lvn { font-size: 5rem !important; } #hud .lvburst .lvp { font-size: 2rem !important; }
+    #hud .banner .t1 { font-size: 2.6rem !important; } #hud .reveal .lt { font-size: 1.6rem !important; }
     #vlogo { position: fixed; left: 50%; top: ${H > W ? 13 : 8}vh; z-index: 30; text-align: center; transform-origin: 50% 40%; pointer-events: none; width: 100vw; }
     #vlogo .w { font-family: 'Barlow Condensed'; font-weight: 700; font-size: ${H > W ? '16vw' : 'min(13vw, 21vh)'}; letter-spacing: .16em; padding-left: .16em; line-height: .95;
       background: linear-gradient(180deg, #fffaf0 8%, #f3dca6 50%, #b98a3c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
@@ -32,7 +36,7 @@ const fs = require('fs'); const path = require('path');
     #vlogo svg { width: ${H > W ? '70vw' : '38vw'}; height: ${H > W ? '5vw' : '2.6vw'}; margin-top: .3em; }
     #vlogo .tag { font-family: 'Barlow Condensed'; font-weight: 700; letter-spacing: .55em; padding-left: .55em; text-transform: uppercase; font-size: ${H > W ? '3.6vw' : '1.7vw'}; color: #eafff8; text-shadow: 0 2px 14px rgba(0,30,40,.95), 0 0 3px rgba(0,0,0,.8); margin-top: .5em; }
   ` });
-  await page.addScriptTag({ path: path.join(__dirname, 'director.page.js') });
+  await page.addScriptTag({ path: path.join(__dirname, process.env.DIRECTOR || 'director.page.js') });
   await page.evaluate(() => { window.__dw.renderer.domElement.addEventListener('webglcontextlost', () => console.error('CONTEXT LOST')); });
   page.on('crash', () => console.log('PAGE CRASHED'));
   await page.evaluate(() => window.__DIR.build());

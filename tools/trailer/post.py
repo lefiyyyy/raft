@@ -16,6 +16,7 @@ punch = np.zeros(N); ca = np.zeros(N); shake = np.zeros(N); flash = np.zeros(N);
 whip = np.zeros(N); glitch = np.zeros(N)
 
 def impulse(arr, g, amp, decay, length):
+    amp *= K if arr is not flash else 1
     for k in range(length):
         if 0 <= g + k < N: arr[g + k] = max(arr[g + k], amp * (decay ** k))
 
@@ -26,8 +27,11 @@ def fl(g, a, col=(255, 255, 255), frames=(1.0, 0.45, 0.15)):
 S = {s['name']: s for s in shots}
 cuts = {
     'perfect_throw': 'flash', 'triple_haul': 'punch', 'loot': 'whip', 'shark_crits': 'glitch', 'kill': 'flash',
-    'rankup': 'whip', 'style_orbit': 'goldflash', 'underwater': 'whip', 'storm': 'glitch', 'island': 'whip', 'lunge': 'punch', 'end': 'bigflash'
+    'rankup': 'whip', 'style_orbit': 'goldflash', 'underwater': 'whip', 'storm': 'glitch', 'island': 'whip', 'lunge': 'punch', 'end': 'bigflash',
+    'mega_reveal': 'flash', 'glowup': 'whip', 'monster_haul': 'punch', 'legendary_loot': 'whip', 'style_swaps': 'goldflash',
+    'elder_breach': 'flash', 'finale': 'flash'
 }
+K = float(os.environ.get('FX', '1.0'))
 for name, kind in cuts.items():
     if name not in S: continue
     g = S[name]['start']

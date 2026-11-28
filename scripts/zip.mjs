@@ -1,10 +1,10 @@
-// Packages dist/ into driftwake-crazygames.zip (index.html at the zip root).
+// Packages dist/ into raftbite-crazygames.zip (index.html at the zip root).
 import { execSync } from 'node:child_process';
 import { existsSync, rmSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 if (!existsSync('dist/index.html')) { console.error('Run "npm run build" first.'); process.exit(1); }
-const out = 'driftwake-crazygames.zip';
+const out = 'raftbite-crazygames.zip';
 if (existsSync(out)) rmSync(out);
 execSync(`cd dist && zip -r -9 -q ../${out} .`, { stdio: 'inherit' });
 let files = 0;

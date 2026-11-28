@@ -404,9 +404,9 @@ export const ui = {
     o.style.background = 'linear-gradient(180deg, rgba(2,10,14,0) 30%, rgba(2,10,14,0.78))';
     const has = G.hasSave;
     o.innerHTML = `
-      <div class="logo"><div class="w">DRIFTWAKE</div>
+      <div class="logo"><div class="w">RAFTBITE</div>
         <svg viewBox="0 0 400 30"><path d="M0 15 Q25 0 50 15 T100 15 T150 15 T200 15 T250 15 T300 15 T350 15 T400 15" fill="none" stroke="#e1b35c" stroke-width="2" opacity=".8"/><path d="M0 22 Q25 7 50 22 T100 22 T150 22 T200 22 T250 22 T300 22 T350 22 T400 22" fill="none" stroke="#7fe0c8" stroke-width="1.5" opacity=".5"/></svg>
-        <div class="tag">Survive the open sea</div></div>
+        <div class="tag">Shark survival</div></div>
       <div class="menu">
         <button class="btn primary cta" data-a="play">${has ? 'Continue · Day ' + (G.saveDay || 1) : 'Play'}</button>
         <div class="row">${has ? '<button class="btn small" data-a="new">New Voyage</button>' : ''}<button class="btn small" data-a="settings">Settings</button><button class="btn small" data-a="controls">Controls</button></div>

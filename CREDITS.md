@@ -1,6 +1,6 @@
 # Credits
 
-**Driftwake** – game design, code, procedural models, shaders, UI and the generative score were created for this project.
+**Raftbite** – game design, code, procedural models, shaders, UI and the generative score were created for this project.
 
 ## Textures (CC0 – ambientCG.com)
 Planks037A, Wood049, Bark012, ThatchedRoof001A, Rope001, Metal041B, Rust009, Ground054, Rock030, Fabric030 – downscaled and repacked (colour, normal, AO/roughness/metal).

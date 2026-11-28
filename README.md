@@ -1,4 +1,4 @@
-# DRIFTWAKE — Ocean Survival
+# RAFTBITE — Shark Survival
 
 A first-person ocean survival game built for **CrazyGames** with **three.js**. You wake up adrift on four foundations of driftwood.
 Hook flotsam, craft tools, expand your raft, keep yourself fed and watered, fight off a shark that keeps coming back bigger,
@@ -10,7 +10,7 @@ explore islands, and follow a radio signal to **Vesper Station**.
 npm install
 npm run dev        # local dev server (http://localhost:5173)
 npm run build      # production build -> dist/
-npm run zip        # dist/ -> driftwake-crazygames.zip (upload this to CrazyGames)
+npm run zip        # dist/ -> raftbite-crazygames.zip (upload this to CrazyGames)
 ```
 
 The build uses only relative paths, ~6.5 MB in total (well under the 20 MB mobile-homepage limit) and fewer than 100 files.

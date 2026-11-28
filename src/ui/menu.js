@@ -108,7 +108,7 @@ export const menu = {
     const nav = [G.started ? ['resume', 'Resume'] : null, ['play', 'Worlds'], ['shop', 'Shop' + shopBadge], ['settings', 'Settings'], ['controls', 'Controls']].filter(Boolean);
     this.root.innerHTML = `<div class="mm">
       <aside class="mm-side">
-        <div class="mm-logo"><div class="w">DRIFTWAKE</div><svg viewBox="0 0 200 14"><path d="M0 7 Q12.5 0 25 7 T50 7 T75 7 T100 7 T125 7 T150 7 T175 7 T200 7" fill="none" stroke="#e1b35c" stroke-width="1.6"/></svg><div class="tag">Survive the open sea</div></div>
+        <div class="mm-logo"><div class="w">RAFTBITE</div><svg viewBox="0 0 200 14"><path d="M0 7 Q12.5 0 25 7 T50 7 T75 7 T100 7 T125 7 T150 7 T175 7 T200 7" fill="none" stroke="#e1b35c" stroke-width="1.6"/></svg><div class="tag">Shark survival</div></div>
         <nav>${nav.map(([k, t]) => `<button class="mm-nav${this.tab === k ? ' on' : ''}" data-nav="${k}">${t}</button>`).join('')}</nav>
         <div class="pearlbox big">${PEARL_SVG}<b>${profile.pearls.toLocaleString('en-US')}</b><span>Pearls</span></div>
         <div class="mm-hint">Earn Pearls from objectives, bounties, achievements, ranks and daily Tide Chests.</div>
