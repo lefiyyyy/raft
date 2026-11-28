@@ -228,7 +228,11 @@ export const shark = {
   // ---------- damage ----------
   hit(dmg, from) {
     if (!this.alive || this.state === 'dead') return false;
+    const crit = Math.random() < 0.15;
+    if (crit) dmg *= 1.6;
     this.hp -= dmg; this.scare += dmg; this.flinch = 0.5;
+    G.hitstop = crit ? 0.09 : 0.05;
+    G.bus.emit('shark:dmg', dmg, this.headPos(new THREE.Vector3()).setY(Math.max(this.pos.y + 0.6, 0.4)), crit);
     particles.bubbles(_v.copy(this.pos).setY(Math.min(this.pos.y + 0.5, 0)), 10);
     for (let i = 0; i < 6; i++) particles.normal.emit(this.pos.x + rand(-0.4, 0.4), this.pos.y + 0.3, this.pos.z + rand(-0.4, 0.4), rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), 0.22, 0.1, 0.1, 0.5, rand(0.3, 0.6), rand(1.5, 2.5), 0, 1.2, 3);
     audio.play(['woodhit1', 'thud'], { pos: this.pos, vol: 0.8, rate: 0.7 });
@@ -241,6 +245,7 @@ export const shark = {
   },
   flee() { this.state = 'retreat'; this.timer = rand(14, 22); this.scare = 0; this.mouth = 0; audio.play('splash_jump', { pos: this.pos, vol: 0.6 }); G.bus.emit('shark:flee'); },
   die() {
+    G.slowmo = 1.4;
     this.state = 'dead'; this.timer = 120; this.harvested = false; this.mouth = 0.2;
     audio.play('splash_big', { pos: this.pos, vol: 1 });
     G.bus.emit('shark:killed', this.tier, this.boss);
@@ -281,6 +286,7 @@ export const shark = {
     switch (this.state) {
       case 'roam': {
         if (baitT) { this.state = 'bait'; break; }
+        if (G.state.boostT && G.state.boostT.repel > 0) this.timer = Math.max(this.timer, 4);
         const R = raftR + 9 + Math.sin(G.t * 0.1) * 2;
         const ang = Math.atan2(this.pos.z - rc.y, this.pos.x - rc.x) + this.circleDir * 0.35;
         const tx = rc.x + Math.cos(ang) * R, tz = rc.y + Math.sin(ang) * R;
@@ -302,6 +308,7 @@ export const shark = {
         break;
       }
       case 'stalk': {
+        if (G.state.boostT && G.state.boostT.repel > 0) { this.flee(); break; }
         const pt = this.playerTarget(); if (!pt) { this.state = 'roam'; this.timer = rand(10, 18) / mul; break; }
         threat = 0.75;
         const R = 6 + this.timer * 0.6;
@@ -329,6 +336,7 @@ export const shark = {
         break;
       }
       case 'approach': {
+        if (G.state.boostT && G.state.boostT.repel > 0) { this.flee(); break; }
         if (!this.target || !raft.cells.has(this.target.x + ',' + this.target.z)) { this.state = 'roam'; this.timer = 5; break; }
         threat = 0.7;
         const c = this.target;

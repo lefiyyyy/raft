@@ -12,7 +12,11 @@ import { env } from '../world/env.js';
 import { shark } from '../game/shark.js';
 import { islands } from '../world/islands.js';
 import { raft } from '../game/raft.js';
-import { clamp, fmtDist } from '../core/util.js';
+import { clamp, fmtDist, fmtTime } from '../core/util.js';
+import { menu } from './menu.js';
+import { juice, PEARL_SVG } from './juice.js';
+import { profile } from '../game/profile.js';
+import { CATALOG } from '../game/shopdata.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -41,7 +45,9 @@ export const ui = {
   init() {
     this.root = $('#ui');
     G.keyLabel = (a) => input.keyLabel(a);
+    G.ui = this;
     this.buildHUD();
+    juice.init(this.hud); juice.updatePearls(false);
     this.overlay = el('div', 'overlay hidden'); this.root.appendChild(this.overlay);
     this.cursorEl = el('div', 'hidden'); this.cursorEl.id = 'cursorItem'; document.body.appendChild(this.cursorEl);
     this.tip = el('div', 'hidden'); this.tip.id = 'tooltip'; document.body.appendChild(this.tip);
@@ -50,7 +56,9 @@ export const ui = {
     b.on('inv', () => { this.renderHotbar(); if (this.screen === 'inv' || this.screen === 'chest') this.renderInvScreen(); });
     b.on('invdur', () => this.renderHotbar());
     b.on('pickup', (id, n) => this.feed(id, n));
-    b.on('loot', (title, items, extra) => this.lootCard(title, items, extra));
+    b.on('loot', (title, items, extra) => juice.lootReveal(title, items, extra));
+    b.on('menu:resume', () => this.close());
+    b.on('menu:screen', (n) => this.open(n, 'title'));
     b.on('toast', (t) => this.toast(t));
     b.on('event', (t) => this.banner('Sea Event', t));
     b.on('broke', (id) => this.toast(ITEMS[id].name + ' broke!'));
@@ -58,7 +66,6 @@ export const ui = {
     b.on('blueprint', (id) => { this.banner('Blueprint found', ITEMS[id].name, 'gold'); audio.ui('discover', 0.7); });
     b.on('discover', (id) => { if (ITEMS[id] && ITEMS[id].rare) this.feedText('Discovered: <b>' + esc(ITEMS[id].name) + '</b>', id); });
     b.on('achievement', (a) => this.achievement(a));
-    b.on('levelup', (lv, perk) => { this.banner('Survivor Rank ' + lv, perk.name + ' — ' + perk.desc, 'gold'); });
     b.on('quest:done', (q) => { this.banner('Objective complete', q.title, 'gold'); });
     b.on('bounty:done', (bt) => this.toast('Bounty complete: ' + bt.text));
     b.on('storm:warning', () => this.banner('Storm approaching', 'The sky darkens. Secure your raft.', 'warn'));
@@ -79,7 +86,7 @@ export const ui = {
     b.on('labels', () => this.renderHotbar());
     b.on('lock:lost', () => { if (G.started && !this.screen && !this.expectUnlock && !G.isTouch) this.open('pause'); this.expectUnlock = false; });
     b.on('lock:gained', () => { if (this.screen === 'resume') this.close(); });
-    b.on('lock:error', () => { if (G.started && !G.isTouch) this.banner('Free-look mode', 'Mouse capture is blocked here. Move the mouse to look; rest it at a screen edge to keep turning.'); });
+    b.on('lock:error', () => { if (G.started && !G.isTouch) this.banner('Mouse capture unavailable', 'Move the mouse to look. Arrow keys turn too.'); });
     this.renderHotbar();
   },
 
@@ -90,7 +97,7 @@ export const ui = {
     h.innerHTML = `
       <div class="crosshair"></div>
       <svg id="ring" class="hidden"><circle cx="27" cy="27" r="22" stroke="rgba(255,255,255,0.15)"/><circle class="pr" cx="27" cy="27" r="22" stroke="#7fe0c8" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg>
-      <svg id="charge" class="hidden" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4" stroke-dasharray="160 400"/><circle class="cg" cx="38" cy="38" r="34" fill="none" stroke="#e1b35c" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 400"/></svg>
+      <svg id="charge" class="hidden" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4" stroke-dasharray="160 400"/><circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,214,110,0.55)" stroke-width="7" stroke-dasharray="22.4 400" stroke-dashoffset="-128"/><circle class="cg" cx="38" cy="38" r="34" fill="none" stroke="#7fe0c8" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 400"/></svg>
       <div id="prompt"></div>
       <div class="vitals">${ring('hp', '#ff6b57', SVG.heart)}${ring('food', '#ffb547', SVG.food)}${ring('water', '#5cc4ff', SVG.water)}${ring('o2', '#bff', SVG.o2)}</div>
       <div class="level"><span class="lv">RANK 1</span><div class="bar"><i></i></div></div>
@@ -99,6 +106,7 @@ export const ui = {
       <div class="hotbar"></div>
       <div class="compass"><div class="strip"></div><div class="center"></div></div>
       <div class="hunt"><svg viewBox="0 0 52 30"><path class="lid" d="M2 15 Q26 -2 50 15 Q26 32 2 15Z" fill="rgba(4,16,20,0.75)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><ellipse class="iris" cx="26" cy="15" rx="7" ry="7" fill="#9fbab5"/><ellipse class="pupil" cx="26" cy="15" rx="2" ry="6" fill="#071114"/></svg><span class="lbl">CALM</span></div>
+      <div class="pearlbox hudp">${PEARL_SVG}<b>0</b></div><div class="boostchips"></div>
       <div class="clock"><svg class="dial" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="rgba(4,16,20,0.7)" stroke="rgba(255,255,255,0.2)"/><path d="M4 22 A16 16 0 0 1 36 22" fill="none" stroke="rgba(225,179,92,0.4)" stroke-width="1.5"/><circle class="sun" cx="20" cy="6" r="4" fill="#ffd27a"/></svg><div><div class="d">DAY 1</div><div class="w">Clear</div></div></div>
       <div class="tracker"></div>
       <div class="feed"></div>
@@ -219,7 +227,7 @@ export const ui = {
     if (G.holdProgress > 0) $('.pr', ring).setAttribute('stroke-dashoffset', 138.2 * (1 - G.holdProgress));
     const ch = $('#charge', this.hud);
     ch.classList.toggle('hidden', !(G.hookCharge > 0));
-    if (G.hookCharge > 0) $('.cg', ch).setAttribute('stroke-dasharray', (G.hookCharge * 160) + ' 400');
+    if (G.hookCharge > 0) { const cg = $('.cg', ch); cg.setAttribute('stroke-dasharray', (G.hookCharge * 160) + ' 400'); const inZone = G.hookCharge >= 0.8 && G.hookCharge <= 0.94; cg.setAttribute('stroke', inZone ? '#ffd66e' : G.hookCharge > 0.94 ? '#ff8a6a' : '#7fe0c8'); ch.classList.toggle('zone', inZone); }
     const bp = $('#buildPrompt', this.hud);
     bp.classList.toggle('hidden', !G.buildPrompt);
     if (G.buildPrompt && bp.textContent !== G.buildPrompt) bp.textContent = G.buildPrompt;
@@ -254,6 +262,10 @@ export const ui = {
     hu.classList.toggle('hot', th > 0.8);
     $('.lbl', hu).textContent = !shark.alive || shark.state === 'dead' ? 'NO FIN IN SIGHT' : th > 0.8 ? (shark.def.name.toUpperCase() + ' ATTACKS') : th > 0.45 ? 'HUNTING' : shark.def.name.toUpperCase() + ' CIRCLES';
     this.renderTracker();
+    const bt = G.state.boostT || {};
+    const NAMES = { lucky: 'Lucky Hook', repel: 'Shark Repellent', xp: "Sailor's Charm" };
+    const chips = Object.keys(bt).filter((k) => bt[k] > 0).map((k) => `<span class="bchip b-${k}">${NAMES[k]} <b>${fmtTime(bt[k])}</b></span>`).join('');
+    const bc = this.hud.querySelector('.boostchips'); if (bc.innerHTML !== chips) bc.innerHTML = chips;
     const fps = $('.fps', this.hud); fps.classList.toggle('hidden', !G.settings.showFps); if (G.settings.showFps) fps.textContent = Math.round(G.fps) + ' fps · ' + G.quality;
     this.hud.classList.toggle('off', !G.started || this.screen === 'title' || this.screen === 'ending');
     if (G.isTouch && this.touch) this.touch.setVisible(G.started && !G.menuOpen);
@@ -318,7 +330,8 @@ export const ui = {
 
   // ======================= SCREENS =======================
   open(name, arg) {
-    if (this.screen === name && name !== 'chest') return;
+    if (this.screen === name && name !== 'chest' && name !== 'title') return;
+    menu.close();
     this.closeSub();
     this.screen = name;
     G.menuOpen = true;
@@ -331,7 +344,7 @@ export const ui = {
     const pausing = ['pause', 'settings', 'controls', 'journal', 'death', 'ending', 'title', 'note', 'confirm'].includes(name);
     if (pausing && G.started) { G.paused = name !== 'note' || true; sdk.gameplayStop(); }
     switch (name) {
-      case 'title': this.titleScreen(); break;
+      case 'title': this.overlay.classList.add('mmwrap'); menu.open(this.overlay, arg); break;
       case 'pause': this.pauseScreen(); break;
       case 'settings': this.settingsScreen(arg); break;
       case 'controls': this.controlsScreen(arg); break;
@@ -349,6 +362,7 @@ export const ui = {
   closeSub() { this.cursor = null; this.cursorEl.classList.add('hidden'); this.tip.classList.add('hidden'); },
   close(resume = true) {
     // return a held cursor item
+    menu.close();
     this.closeSub();
     this.screen = null; this.chest = null;
     this.overlay.classList.add('hidden'); this.overlay.innerHTML = '';
@@ -390,10 +404,12 @@ export const ui = {
     const o = this.overlay; o.classList.add('dim');
     o.innerHTML = `<div class="panel modal" style="width:min(24rem,90vw)"><h2 style="text-align:center">Paused</h2><div class="menu-col">
       <button class="btn primary" data-a="resume">Resume</button>
+      ${this.boostsHTML()}
+      <button class="btn" data-a="shop">Shop ${PEARL_SVG.replace('class="pearl"', 'class="pearl inl"')} ${profile.pearls.toLocaleString('en-US')}</button>
       <button class="btn" data-a="journal">Journal</button>
       <button class="btn" data-a="settings">Settings</button>
       <button class="btn" data-a="controls">Controls</button>
-      <button class="btn danger" data-a="new">New Voyage</button></div>
+      <button class="btn" data-a="menu">Save &amp; main menu</button></div>
       <div class="hint-line" style="text-align:center">Progress is saved automatically.</div></div>`;
     o.onclick = (e) => {
       const a = e.target.closest('[data-a]'); if (!a) return; audio.ui('click', 0.5);
@@ -402,8 +418,15 @@ export const ui = {
       if (act === 'journal') this.open('journal');
       if (act === 'settings') this.open('settings', 'pause');
       if (act === 'controls') this.open('controls', 'pause');
-      if (act === 'new') this.open('confirm', { text: 'Abandon this raft and start a new voyage?', yes: () => G.bus.emit('start', true), back: 'pause' });
+      if (act === 'shop') this.open('title', 'shop');
+      if (act === 'menu') G.bus.emit('tomenu');
+      if (act === 'boost') { G.bus.emit('useboost', a.dataset.id); this.pauseScreen(); }
     };
+  },
+  boostsHTML() {
+    const owned = CATALOG.filter((c) => c.type === 'boost' && profile.boostCount(c.id) > 0);
+    if (!owned.length) return '';
+    return '<div class="boostrow">' + owned.map((c) => `<button class="btn small boostbtn" data-a="boost" data-id="${c.id}" title="${esc(c.desc)}">Use ${esc(c.name)} <b>×${profile.boostCount(c.id)}</b></button>`).join('') + '</div>';
   },
   confirmScreen(arg) {
     const o = this.overlay; o.classList.add('dim');

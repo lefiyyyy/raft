@@ -11,9 +11,11 @@ import { loot } from '../game/items.js';
 import { audio } from '../core/audio.js';
 import { rand, weightedPick, chance } from '../core/util.js';
 
-const KINDS = [['plank', 30], ['plastic', 28], ['leaf', 22], ['scrap', 7], ['barrel', 6.5], ['crate', 1.3], ['bottle', 1.1]];
-const RADIUS = { plank: 0.55, plastic: 0.3, leaf: 0.55, scrap: 0.35, barrel: 0.45, crate: 0.5, bottle: 0.2, tide: 0.55, supply: 0.6 };
-const NAMES = { barrel: 'Barrel', crate: 'Crate', bottle: 'Message in a Bottle', tide: 'Tide Chest', supply: 'Supply Crate' };
+const KINDS = [['plank', 30], ['plastic', 28], ['leaf', 22], ['scrap', 7], ['barrel', 6.5], ['crate', 1.3], ['bottle', 1.1], ['lucky', 0.55]];
+const KINDS_LUCKY = [['plank', 26], ['plastic', 24], ['leaf', 18], ['scrap', 9], ['barrel', 13], ['crate', 3.5], ['bottle', 1.5], ['lucky', 2.6]];
+const RADIUS = { plank: 0.55, plastic: 0.3, leaf: 0.55, scrap: 0.35, barrel: 0.45, crate: 0.5, bottle: 0.2, tide: 0.55, supply: 0.6, lucky: 0.5 };
+const NAMES = { barrel: 'Barrel', crate: 'Crate', bottle: 'Message in a Bottle', tide: 'Tide Chest', supply: 'Supply Crate', lucky: 'Lucky Flotsam' };
+let goldMat = null;
 const _v = new THREE.Vector3(), _s = new THREE.Vector2();
 
 export const debris = {
@@ -24,6 +26,7 @@ export const debris = {
   makeObj(kind) {
     let o;
     if (kind === 'barrel') { o = barrelModel(); o.rotation.z = Math.PI / 2; }
+    else if (kind === 'lucky') { o = barrelModel(); o.rotation.z = Math.PI / 2; goldMat = goldMat || new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 1, roughness: 0.22, emissive: 0x6a4200, emissiveIntensity: 0.6 }); o.traverse((m) => { if (m.isMesh) m.material = goldMat; }); }
     else if (kind === 'crate') o = crateModel(false);
     else if (kind === 'tide' || kind === 'supply') o = crateModel(true);
     else if (kind === 'leaf') { o = itemModel('leaf'); o.scale.setScalar(1.25); }
@@ -63,7 +66,7 @@ export const debris = {
       return;
     }
     if (k === 'bottle') { inv.add('bottle', 1); G.bus.emit('stat', 'debris'); return; }
-    const table = k === 'tide' ? 'tide' : k === 'supply' ? 'supply' : k === 'crate' ? 'crate' : 'barrel';
+    const table = k === 'tide' ? 'tide' : k === 'supply' ? 'supply' : k === 'crate' ? 'crate' : k === 'lucky' ? 'lucky' : 'barrel';
     G.bus.emit('openloot', table, NAMES[k]);
     G.bus.emit('stat', k === 'barrel' ? 'barrel' : 'debris');
     audio.play('wood_break', { vol: 0.6, rate: 1.2 });
@@ -73,8 +76,9 @@ export const debris = {
     // spawning upstream of the raft
     const fl = Math.hypot(flow.x, flow.y);
     if (fl > 0.4 && G.started) {
-      const target = 24 + this.boost * 18;
-      const rate = (fl / 2.1) * (this.list.length < target ? 1.25 : 0.2) * (1 + this.boost * 2.5);
+      const lucky = G.state.boostT && G.state.boostT.lucky > 0;
+      const target = 24 + this.boost * 18 + (lucky ? 12 : 0);
+      const rate = (fl / 2.1) * (this.list.length < target ? 1.25 : 0.2) * (1 + this.boost * 2.5) * (lucky ? 1.5 : 1);
       this.spawnAcc += dt * rate;
       while (this.spawnAcc > 1) {
         this.spawnAcc -= 1;
@@ -86,7 +90,7 @@ export const debris = {
           // flotsam cluster
           const n = Math.floor(rand(3, 7));
           for (let i = 0; i < n; i++) this.spawn(weightedPick(KINDS.slice(0, 4)), cx + rand(-2.5, 2.5), cz + rand(-2.5, 2.5));
-        } else this.spawn(weightedPick(KINDS), cx, cz);
+        } else this.spawn(weightedPick(lucky ? KINDS_LUCKY : KINDS), cx, cz);
       }
     }
     if (this.boost > 0) this.boost = Math.max(0, this.boost - dt / 70);
@@ -129,6 +133,7 @@ export const debris = {
       it.obj.position.copy(it.pos);
       it.obj.rotation.set(_s.y * 0.8 + Math.sin(G.t + it.phase) * 0.05, it.yaw, -_s.x * 0.8);
       if (it.kind === 'supply' && Math.random() < dt * 10) particles.smoke(_v.copy(it.pos).add(new THREE.Vector3(0, 0.6, 0)), [0.95, 0.35, 0.25], 0.5);
+      if (it.kind === 'lucky' && Math.random() < dt * 6) particles.glowDot(_v.copy(it.pos).add(new THREE.Vector3(rand(-0.4, 0.4), 0.4, rand(-0.4, 0.4))), [1, 0.82, 0.3], 0.08, 1.4, 0.5);
       if ((it.kind === 'tide' || it.kind === 'bottle') && Math.random() < dt * 3) particles.glowDot(_v.copy(it.pos).add(new THREE.Vector3(rand(-0.3, 0.3), 0.3, rand(-0.3, 0.3))), it.kind === 'tide' ? [1, 0.8, 0.3] : [0.6, 0.9, 1], 0.06, 1.2);
       if (Math.random() < dt * 0.6) ocean.addFoam(it.pos.x, it.pos.z, it.radius * 1.6, 0.05);
       // despawn far downstream

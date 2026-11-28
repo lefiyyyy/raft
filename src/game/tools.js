@@ -198,17 +198,21 @@ export const tools = {
     const perkReel = G.state.perks && G.state.perks.reel ? 1.25 : 1;
     if (H.state === 'idle') {
       this.hookObj.visible = this.hookObj2.visible = false; this.rope.mesh.visible = false;
-      if (!active) { H.charge = 0; view.charge = 0; return; }
-      if (input.useDown()) { H.charge = Math.min(1, H.charge + dt * 0.9); view.charge = H.charge; G.hookCharge = H.charge; }
+      if (!active) { H.charge = 0; H.armed = false; view.charge = 0; return; }
+      if (input.useHit()) H.armed = true; // a new click is required after the hook returns
+      if (!input.useDown() && H.charge <= 0) H.armed = false;
+      if (H.armed && input.useDown()) { H.charge = Math.min(1, H.charge + dt * 0.9); view.charge = H.charge; G.hookCharge = H.charge; }
       else if (H.charge > 0) {
         // throw
         cam.getWorldDirection(_d);
         const pw = (G.state.perks && G.state.perks.arm ? 1.15 : 1);
-        const sp = (6 + 15 * H.charge) * pw;
+        const perfect = H.charge >= 0.8 && H.charge <= 0.94;
+        if (perfect) G.bus.emit('perfect');
+        const sp = (6 + 15 * H.charge) * pw * (perfect ? 1.15 : 1);
         H.vel.copy(_d).multiplyScalar(sp); H.vel.y += 2.5 + H.charge * 2;
         H.pos.copy(cam.position).addScaledVector(_d, 0.6).add(_v.set(0, -0.15, 0));
-        H.state = 'fly'; H.items = []; H.scrap = scrap; H.radius = d.radius; H.reel = d.reel;
-        H.charge = 0; view.charge = 0; G.hookCharge = 0; view.swing = 1;
+        H.state = 'fly'; H.items = []; H.scrap = scrap; H.radius = d.radius * (perfect ? 1.6 : 1) * (G.state.boostT && G.state.boostT.lucky > 0 ? 1.25 : 1); H.reel = d.reel * (perfect ? 1.2 : 1);
+        H.charge = 0; H.armed = false; view.charge = 0; G.hookCharge = 0; view.swing = 1;
         audio.play(['throw', 'throw2'], { vol: 0.7 });
         inv.wear(1);
       } else G.hookCharge = 0;
@@ -240,6 +244,7 @@ export const tools = {
         _v.copy(H.pos); raft.toLocal(_v);
         const near = dist < 1.8 || (p.platform === 'raft' && raft.hullDistance(_v.x, _v.z) < 0.25);
         if (near) {
+          if (H.items.length >= 2) G.bus.emit('haul', H.items.length);
           for (const it of H.items) debris.collect(it, true);
           if (H.items.length) audio.play('pickup', { vol: 0.6 });
           H.items = []; H.state = 'idle'; p.reeling = false; audio.setLoop('amb_reel', 0, 'sfx');
@@ -268,13 +273,15 @@ export const tools = {
     const F = this.fish;
     if (F.state === 'idle') {
       this.bobber.visible = false; this.line.mesh.visible = false; G.fishUI = null;
-      if (!active) { F.charge = 0; return; }
-      if (input.useDown()) { F.charge = Math.min(1, (F.charge || 0) + dt); view.charge = F.charge * 0.7; G.hookCharge = F.charge; }
+      if (!active) { F.charge = 0; F.armed = false; return; }
+      if (input.useHit()) F.armed = true;
+      if (!input.useDown() && !(F.charge > 0)) F.armed = false;
+      if (F.armed && input.useDown()) { F.charge = Math.min(1, (F.charge || 0) + dt); view.charge = F.charge * 0.7; G.hookCharge = F.charge; }
       else if (F.charge > 0) {
         cam.getWorldDirection(_d);
         F.vel.copy(_d).multiplyScalar(5 + 10 * F.charge); F.vel.y += 3;
         F.pos.copy(cam.position).addScaledVector(_d, 0.8);
-        F.state = 'fly'; F.charge = 0; view.charge = 0; G.hookCharge = 0; view.swing = 0.7;
+        F.state = 'fly'; F.charge = 0; F.armed = false; view.charge = 0; G.hookCharge = 0; view.swing = 0.7;
         audio.play('throw', { vol: 0.5, rate: 1.3 });
       }
       return;

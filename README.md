@@ -32,6 +32,20 @@ The build uses only relative paths, ~6.5 MB in total (well under the 20 MB mobil
 - **Procedural islands:** atolls, rocky islands and wrecks with palms, fruit bushes, ore boulders, reef, seaweed, clay, scrap and loot caches.
 - **Audio:** CC0 ambience and SFX with 3D positioning and underwater muffling. A generative ambient score shifts with day, night, storms, islands and danger.
 
+## Main menu, worlds and Shop
+
+- **Worlds:** up to four save slots, each with a live thumbnail, day, raft size, distance, rank and its own difficulty. Saves live under `driftwake_world_<id>`; the profile (Pearls, cosmetics, boosts, world list) under `driftwake_profile_v1`.
+- **Pearls:** a soft currency earned only by playing. Sources are objectives, bounties, achievements, rank-ups, shark kills, landfalls, haul combos, barrels and crates, Lucky Flotsam and the daily Tide Chest streak. New players start with 250.
+- **Shop:**
+  - Live rotating 3D previews.
+  - Raft deck finishes, float colours, sails, hook skins and pennants.
+  - Two pets (Pinch the hermit crab, Skipper the gull).
+  - Consumable boosts: Lucky Hook, Shark Repellent, Sailor's Charm, Supply Flare and Salvage Kit.
+  - Discounted bundles with countdowns, plus a daily deal that rotates at midnight.
+  - No real-money purchases; that would come later through CrazyGames' own payment integration, if at all.
+- **Tutorial:** nine guided in-game steps (look, move, throw, reel, vitals, crafting, the shark, goals). It highlights the HUD element it talks about, can be skipped with H, and rewards 50 Pearls.
+- **Reward feedback:** perfect-throw zone on the hook charge ring, haul combos, rarity-coloured loot reveals, floating damage numbers with crits and hit-stop, Pearl showers, the rank-up burst, and slow motion on a shark kill.
+
 ## CrazyGames SDK (v3)
 
 `src/core/sdk.js` wraps the SDK. It is safe on any host: when the SDK is missing or the environment is `disabled`, every call is a no-op.

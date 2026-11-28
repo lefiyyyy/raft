@@ -224,6 +224,8 @@ function buildMaterials() {
   MAT.plasticWhite = plain(0xe6e9e6, { roughness: 0.42 });
   MAT.plasticOrange = plain(0xe0662a, { roughness: 0.4 });
   MAT.plasticRed = plain(0xb83228, { roughness: 0.4 });
+  MAT.hookHead = plain(0xe0662a, { roughness: 0.4, key: 'hookhead' });
+  MAT.flag = new THREE.MeshStandardMaterial({ color: 0xc8462c, side: THREE.DoubleSide, roughness: 0.8 });
   MAT.plasticYellow = plain(0xe2b62e, { roughness: 0.42 });
   MAT.plasticGreen = plain(0x3e8a55, { roughness: 0.45 });
   MAT.plasticDark = plain(0x232629, { roughness: 0.5 });

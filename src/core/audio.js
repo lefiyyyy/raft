@@ -7,7 +7,7 @@ import { clamp, rand, pick } from './util.js';
 const SFX = ['splash_big', 'splash_jump', 'splash_small', 'dive', 'swim1', 'swim2', 'hammer1', 'hammer2', 'hammer3', 'wood_break',
   'step1', 'step2', 'step3', 'step4', 'throw', 'throw2', 'bite', 'gull1', 'gull2', 'whale', 'eat', 'drink', 'bubbles', 'pop', 'click',
   'pickup', 'chop', 'stone', 'chime', 'discover', 'unlock', 'growl1', 'growl2', 'ratchet', 'hurt', 'gasp', 'thud', 'woodhit1', 'woodhit2',
-  'cloth', 'thunder', 'heartbeat'];
+  'cloth', 'thunder', 'heartbeat', 'pearl', 'combo', 'perfect', 'reveal', 'reveal_epic', 'reveal_legend', 'levelup2', 'buy', 'equip', 'hit'];
 const LOOPS = ['amb_lap', 'amb_swell', 'amb_underwater', 'amb_wind', 'amb_storm', 'amb_rain', 'amb_fire', 'amb_creak', 'amb_boil', 'amb_tension', 'amb_sail', 'amb_reel'];
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -219,7 +219,7 @@ export const audio = {
     src.start(ctx.currentTime + (opts.delay || 0));
     return { src, gain: g };
   },
-  ui(name, vol = 0.5) { return this.play(name, { vol, bus: 'ui' }); },
+  ui(name, vol = 0.5, rate = 1) { return this.play(name, { vol, bus: 'ui', rate, vary: rate === 1 }); },
 
   // Persistent loop with smoothed volume. Creates it on first call.
   setLoop(name, vol, bus = 'amb', rate = 1) {

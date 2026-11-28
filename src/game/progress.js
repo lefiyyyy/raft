@@ -12,6 +12,7 @@ import { env } from '../world/env.js';
 import { audio } from '../core/audio.js';
 import { sdk } from '../core/sdk.js';
 import { rand, randInt, pick, chance, todayKey, daysBetween } from '../core/util.js';
+import { profile } from './profile.js';
 
 const st = () => G.state.stats;
 const n = (k) => st()[k] || 0;
@@ -120,6 +121,8 @@ export const progress = {
     b.on('openloot', (table, title) => this.openLoot(table, title));
     b.on('give', (items, title) => this.give(items, title));
     b.on('bottle', () => this.readBottle());
+    b.on('haul', (k) => { this.addXP(k * 3); if (k >= 3) profile.addPearls(k - 1, 'Haul'); });
+    b.on('shark:killed', (tier, boss) => profile.addPearls(boss ? 200 : 25 * (tier + 1), 'Shark'));
     this.eventT = 150;
   },
 
@@ -128,13 +131,16 @@ export const progress = {
     if (map[k]) this.addXP(map[k]);
   },
   addXP(x) {
-    const s = G.state; s.xp = (s.xp || 0) + x;
+    const s = G.state;
+    if (s.boostT && s.boostT.xp > 0) x *= 1.5;
+    s.xp = (s.xp || 0) + x;
     while (s.xp >= this.need(s.level)) {
       s.xp -= this.need(s.level); s.level++;
       const perk = PERKS[s.level];
       if (perk) { if (perk[0] === 'hp') s.perkHP = (s.perkHP || 0) + 10; else s.perks[perk[0]] = 1; }
       else s.perkHP = (s.perkHP || 0) + 5;
       G.bus.emit('levelup', s.level, perk ? { name: perk[1], desc: perk[2] } : { name: 'Seasoned', desc: '+5 max health' });
+      profile.addPearls(15 + s.level * 5, 'Rank up');
       audio.ui('unlock', 0.8);
     }
     G.bus.emit('xp');
@@ -150,7 +156,7 @@ export const progress = {
 
   give(items, title, extra) {
     const lost = [];
-    for (const k in items) { if (!items[k]) continue; const left = inv.add(k, items[k], true); if (left) lost.push(k); }
+    for (const k in items) { if (!items[k]) continue; if (k === 'pearls') { profile.addPearls(items[k], title); continue; } const left = inv.add(k, items[k], true); if (left) lost.push(k); }
     G.bus.emit('loot', title, items, extra || null);
     if (lost.length) G.bus.emit('toast', 'Inventory full — some items were lost');
   },
@@ -161,7 +167,10 @@ export const progress = {
     return out;
   },
   openLoot(table, title) {
-    const items = loot(table);
+    const items = table === 'lucky' ? loot('crate') : loot(table);
+    const pr = { barrel: [0.15, 3, 8], crate: [0.5, 6, 15], island: [1, 20, 35], supply: [1, 25, 45], lucky: [1, 15, 40], tide: [1, 40, 40] }[table];
+    if (pr && chance(pr[0])) items.pearls = randInt(pr[1], pr[2]) + (table === 'tide' ? 10 * Math.min(7, G.state.streak || 1) : 0);
+    if (table === 'lucky') { items[pick(['circuit', 'ingot', 'glass', 'cooked_glimmer'])] = 1; }
     let bps = [];
     if (table === 'barrel' && !G.state.blueprints.net && n('barrel') >= 2 && chance(0.35)) { G.state.blueprints.net = 1; bps.push('net'); G.bus.emit('blueprint', 'net'); }
     if (table === 'island') { bps = bps.concat(this.nextBlueprint(n('caches') === 0 ? 2 : 1)); st().caches = n('caches') + 1; this.addXP(20); }
@@ -192,6 +201,7 @@ export const progress = {
         this.addXP(q.xp);
         if (q.reward) for (const k in q.reward) inv.add(k, q.reward[k], true);
         G.bus.emit('quest:done', q);
+        profile.addPearls(20 + 4 * s.quest, 'Objective');
         s.quest++;
         audio.ui('chime', 0.7);
         if (q.id === 'beacon') G.bus.emit('ending');
@@ -202,14 +212,14 @@ export const progress = {
     for (const b of s.bounties) {
       if (b.done) continue;
       const cur = n(b.k) - b.base;
-      if (cur >= b.q) { b.done = true; this.addXP(b.xp); for (const k in b.reward) inv.add(k, b.reward[k], true); G.bus.emit('bounty:done', b); audio.ui('chime', 0.6); }
+      if (cur >= b.q) { b.done = true; this.addXP(b.xp); for (const k in b.reward) inv.add(k, b.reward[k], true); G.bus.emit('bounty:done', b); audio.ui('chime', 0.6); profile.addPearls(15, 'Bounty'); }
     }
     s.bounties = s.bounties.filter((b) => !b.done || (G.t - (b.doneT || (b.doneT = G.t))) < 4);
     // achievements
-    for (const a of ACHIEVEMENTS) if (!s.ach[a.id] && a.check()) { s.ach[a.id] = 1; G.bus.emit('achievement', a); this.addXP(25); }
+    for (const a of ACHIEVEMENTS) if (!s.ach[a.id] && a.check()) { s.ach[a.id] = 1; G.bus.emit('achievement', a); this.addXP(25); profile.addPearls(25, 'Achievement'); }
     // depth stat
     if (G.player && G.player.underwater) st().maxDepth = Math.max(n('maxDepth'), Math.round(G.player.depth));
-    if (G.player && G.player.mode === 'walk' && G.player.platform === 'isle' && !G.player.isle.landed) { G.player.isle.landed = true; st().landed = n('landed') + 1; this.addXP(40); G.bus.emit('landed', G.player.isle); }
+    if (G.player && G.player.mode === 'walk' && G.player.platform === 'isle' && !G.player.isle.landed) { G.player.isle.landed = true; st().landed = n('landed') + 1; this.addXP(40); profile.addPearls(30, 'Landfall'); G.bus.emit('landed', G.player.isle); }
   },
   newBounty() {
     const used = G.state.bounties.map((b) => b.k);

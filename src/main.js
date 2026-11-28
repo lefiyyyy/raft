@@ -12,6 +12,9 @@ import { post } from './world/post.js';
 import { game } from './game/game.js';
 import { buildIcons } from './ui/icons.js';
 import { ui } from './ui/ui.js';
+import { juice } from './ui/juice.js';
+import { profile } from './game/profile.js';
+import { cosmetics } from './game/cosmetics.js';
 import { touch } from './ui/touch.js';
 import { player } from './game/player.js';
 import { U } from './core/shared.js';
@@ -52,10 +55,12 @@ async function boot() {
   setLoading(0.02, TIPS[Math.floor(Math.random() * TIPS.length)]);
   await sdk.init();
   sdk.loadingStart();
+  profile.load();
   G.isTouch = sdk.deviceType() !== 'desktop' || /[?&]touch\b/.test(location.search);
   // settings saved before quality detection
   try { const s = JSON.parse(sdk.dataGet('driftwake_settings_v1') || 'null'); if (s) Object.assign(G.settings, s); } catch (e) { /* ignore */ }
   G.quality = pickQuality();
+  if (G.isTouch) document.documentElement.classList.add('touch-ui');
 
   const container = document.getElementById('game');
   let renderer;
@@ -91,6 +96,7 @@ async function boot() {
   await loadTextures(renderer, (p) => setLoading(0.05 + p * 0.55));
   setLoading(0.62, 'Building the sea…');
   await new Promise((r) => setTimeout(r, 0));
+  cosmetics.applyEquipped();
   env.init(scene, renderer);
   ocean.init(scene, renderer);
   particles.init(scene);
@@ -111,7 +117,7 @@ async function boot() {
   setLoading(1);
 
   ui.open('title');
-  if (location.search.includes('debug')) window.__dw = { STATIONS, input, G, game, shark, islands, raft, player, env, inv, ui, debris, tools, progress, ocean, camera, THREE };
+  if (location.search.includes('debug')) window.__dw = { juice, STATIONS, input, G, game, shark, islands, raft, player, env, inv, ui, debris, tools, progress, ocean, camera, THREE };
   const ld = document.getElementById('loading');
   ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
   sdk.loadingStop();
@@ -125,6 +131,7 @@ async function boot() {
 
   let last = performance.now(), fpsAcc = 0, fpsN = 0, adaptT = 0;
   const sunProj = new THREE.Vector3(), camFwd = new THREE.Vector3();
+  let thumbCanvas = null;
   G.fps = 60;
   const frame = (now) => {
     requestAnimationFrame(frame);
@@ -143,8 +150,11 @@ async function boot() {
       if (s !== G.dprScale) { G.dprScale = s; renderer.setPixelRatio(G.dprMax * s); post.setSize(window.innerWidth, window.innerHeight); }
     }
     if (sdk.adPlaying) { input.endFrame(); return; }
-    input.edgeTurn(dt);
-    game.update(dt * (G.timeScale || 1));
+    let sdt = dt * (G.timeScale || 1);
+    if (G.hitstop > 0) { G.hitstop -= dt; sdt *= 0.08; }
+    if (G.slowmo > 0) { G.slowmo -= dt; sdt *= 0.35; }
+    game.update(sdt);
+    juice.update(dt, camera);
     env.follow(camera, player.world.lengthSq() ? player.world : camera.position, dt);
     // post uniforms
     const gu = post.grade.uniforms;
@@ -168,6 +178,16 @@ async function boot() {
     particles.setScale(renderer.domElement.height / renderer.getPixelRatio() * renderer.getPixelRatio(), scene.fog.color, scene.fog.density);
     ui.update(dt);
     post.render();
+    if (G.wantThumb) { // capture a small world thumbnail right after rendering
+      try {
+        const tc = thumbCanvas || (thumbCanvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }));
+        const src = renderer.domElement; const ar = src.width / src.height; let sw = src.width, sh = src.height, sx = 0, sy = 0;
+        if (ar > 16 / 9) { sw = sh * 16 / 9; sx = (src.width - sw) / 2; } else { sh = sw * 9 / 16; sy = (src.height - sh) / 2; }
+        tc.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, 320, 180);
+        profile.updateWorld(G.wantThumb, { thumb: tc.toDataURL('image/jpeg', 0.62) });
+      } catch (e) { /* ignore */ }
+      G.wantThumb = null;
+    }
     input.endFrame();
   };
   requestAnimationFrame(frame);

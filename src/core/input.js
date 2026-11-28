@@ -71,39 +71,29 @@ export const input = {
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
-      if (this.locked) { this.noLock = false; canvas.style.cursor = ''; }
+      if (this.locked) { this.noLock = false; this.lockFails = 0; }
       if (was && !this.locked) { this.btn = [false, false, false]; G.bus.emit('lock:lost'); }
       if (this.locked) G.bus.emit('lock:gained');
     });
     document.addEventListener('pointerlockerror', () => {
-      // Embedded frames may refuse mouse capture: fall back to free mouse-look.
+      // Some frames refuse mouse capture. Retry on the next clicks; after
+      // repeated refusals fall back to free mouse-look (+ arrow keys to turn).
       if (this.locked) return;
-      const first = !this.noLock;
-      this.noLock = true; canvas.style.cursor = 'none';
-      if (first) G.bus.emit('lock:error');
+      this.lockFails = (this.lockFails || 0) + 1;
+      if (this.lockFails >= 3 && !this.noLock) { this.noLock = true; G.bus.emit('lock:error'); }
     });
     if (!canvas.requestPointerLock) { this.noLock = true; }
     this.loadLabels();
   },
 
-  // Free-look fallback: keep turning while the cursor rests near a screen edge.
-  edgeTurn(dt) {
-    if (!this.noLock || !this.wantLock || G.menuOpen || G.isTouch || !this.inside) return;
-    const z = 0.08;
-    if (this.mx < z) this.dx -= ((z - this.mx) / z) * 1100 * dt;
-    else if (this.mx > 1 - z) this.dx += ((this.mx - (1 - z)) / z) * 1100 * dt;
-    if (this.my < z) this.dy -= ((z - this.my) / z) * 600 * dt;
-    else if (this.my > 1 - z) this.dy += ((this.my - (1 - z)) / z) * 600 * dt;
-  },
-
   lock() {
     if (G.isTouch || this.locked || this.noLock) return;
+    const plain = () => { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } };
+    if (this.noUnadjusted) { plain(); return; }
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => { try { this.canvas.requestPointerLock(); } catch (e) { /* ignore */ } });
-    } catch (e) {
-      try { this.canvas.requestPointerLock(); } catch (e2) { /* ignore */ }
-    }
+      if (p && p.catch) p.catch(() => { this.noUnadjusted = true; this.lockFails = Math.max(0, (this.lockFails || 0) - 1); plain(); });
+    } catch (e) { this.noUnadjusted = true; plain(); }
   },
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); },
 
@@ -134,8 +124,8 @@ export const input = {
     let x = 0, y = 0;
     if (this.down('forward')) y += 1;
     if (this.down('back')) y -= 1;
-    if (this.down('right')) x += 1;
-    if (this.down('left')) x -= 1;
+    if (this.noLock) { if (this.keys.has('KeyD')) x += 1; if (this.keys.has('KeyA')) x -= 1; }
+    else { if (this.down('right')) x += 1; if (this.down('left')) x -= 1; }
     x += this.touch.mx; y += this.touch.my;
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
@@ -145,6 +135,10 @@ export const input = {
   lookDelta() {
     const s = G.settings.sensitivity;
     const out = { x: this.dx * 0.0021 * s + this.touch.lookX * s, y: this.dy * 0.0021 * s * (G.settings.invertY ? -1 : 1) + this.touch.lookY * s * (G.settings.invertY ? -1 : 1) };
+    if (this.noLock && !G.menuOpen) { // fallback turning with arrow keys
+      const dt = Math.min(0.05, G.dt || 0.016);
+      if (this.keys.has('ArrowLeft')) out.x -= 2.4 * dt; if (this.keys.has('ArrowRight')) out.x += 2.4 * dt;
+    }
     return out;
   },
 

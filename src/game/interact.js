@@ -13,9 +13,10 @@ import { islands, KIND_YIELD } from '../world/islands.js';
 import { particles } from '../world/particles.js';
 import { audio } from '../core/audio.js';
 import { randInt } from '../core/util.js';
+import { pets } from './pets.js';
 
 const _c = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
-const NAMES = { plank: 'Plank', plastic: 'Plastic', leaf: 'Palm Leaf', scrap: 'Scrap', barrel: 'Barrel', crate: 'Crate', bottle: 'Bottle', tide: 'Tide Chest', supply: 'Supply Crate' };
+const NAMES = { plank: 'Plank', plastic: 'Plastic', leaf: 'Palm Leaf', scrap: 'Scrap', barrel: 'Barrel', crate: 'Crate', bottle: 'Bottle', tide: 'Tide Chest', supply: 'Supply Crate', lucky: 'Lucky Flotsam' };
 
 function raySphere(o, d, c, r, max) {
   _c.copy(c).sub(o); const t = _c.dot(d);
@@ -41,6 +42,7 @@ export const interact = {
       if (Math.hypot(is.pos.x - _o.x, is.pos.z - _o.z) > is.S + 5) continue;
       for (const nd of is.nodes) { if (nd.uses <= 0) continue; _c.copy(nd.pos).add(is.pos); _c.y += 0.3; consider(raySphere(_o, _d, _c, nd.r, reach + 0.3), { kind: 'node', ref: nd }); }
     }
+    { const tp = pets.rayHit(_o, _d, reach); if (tp >= 0) consider(tp, { kind: 'pet' }); }
     if (shark.alive && shark.state === 'dead' && !shark.harvested) { const t = shark.rayHit(_o, _d, reach + 1.5); if (t >= 0) consider(t, { kind: 'shark' }); }
     this.target = best; G.interactTarget = best;
     G.prompt = null; G.altPrompt = null; G.holdProgress = 0;
@@ -69,6 +71,9 @@ export const interact = {
         if (Math.random() < dt * 6) { _c.copy(nd.pos).add(nd.isle.pos); if (['rock', 'ore'].includes(nd.kind)) particles.splinters(_c, 2, [0.5, 0.5, 0.5]); else if (G.player.underwater) particles.bubbles(_c, 2); }
         if (this.holdT >= y.hold) { this.holdT = 0; this.harvestNode(nd); }
       } else this.holdT = 0;
+    } else if (best.kind === 'pet') {
+      G.prompt = { key: 'interact', text: 'Pet ' + pets.pet.name };
+      if (input.hit('interact')) pets.petIt();
     } else if (best.kind === 'shark') {
       G.prompt = { key: 'interact', text: 'Hold to harvest the shark', hold: true };
       if (input.down('interact')) {

@@ -23,9 +23,14 @@ import { progress } from './progress.js';
 import { itemModel } from './models.js';
 import { ITEMS } from './items.js';
 import { ui } from '../ui/ui.js';
+import { profile } from './profile.js';
+import { tutorial } from './tutorial.js';
+import { pets } from './pets.js';
+import { byId } from './shopdata.js';
 import { clamp, rand, damp } from '../core/util.js';
 
-const SAVE_KEY = 'driftwake_save_v1';
+const SAVE_KEY = 'driftwake_save_v1'; // legacy single save (migrated into a world)
+const WKEY = (id) => 'driftwake_world_' + id;
 const SET_KEY = 'driftwake_settings_v1';
 
 function freshState() {
@@ -35,7 +40,7 @@ function freshState() {
     v: 1, discovered: {}, blueprints: {}, knownRecipes: {}, seenRecipes: {}, stats: {}, ach: {}, perks: {}, perkHP: 0,
     xp: 0, level: 1, quest: 0, bounties: [], notes: [], streak: 0, lastDaily: null,
     travel: 0, raftWorld: { x: 0, z: 0 }, currentDir: cur, dest: { x: Math.cos(destAng) * C.DEST_DIST, z: Math.sin(destAng) * C.DEST_DIST },
-    signal: false, reachedVesper: false, elderDead: false, beaconLit: false, islandsSeen: 0, buildPiece: 'foundation', pinned: null, sharkKills: 0
+    signal: false, reachedVesper: false, elderDead: false, beaconLit: false, islandsSeen: 0, buildPiece: 'foundation', pinned: null, sharkKills: 0, boostT: {}
   };
 }
 
@@ -52,11 +57,16 @@ export const game = {
     progress.init();
     this.loadSettings();
     const b = G.bus;
-    b.on('start', (fresh) => this.start(fresh));
+    b.on('world:play', (id) => this.startWorld(id));
+    b.on('world:new', (o) => { const w = profile.newWorld(o.name, o.difficulty); this.startWorld(w.id, true); });
+    b.on('world:deleted', (id) => { if (id === G.worldId) { G.worldId = null; } });
+    b.on('tomenu', () => this.toMenu());
+    b.on('useboost', (id) => this.useBoost(id));
+    b.on('tutorial:done', () => { if (!shark.alive && shark.respawnT > 60) shark.respawnT = 30; });
     b.on('respawn', () => { player.respawn(); audio.play('gasp', { vol: 0.8 }); this.save(); });
     b.on('sleep', () => this.sleep());
     b.on('beacon:lit', (isle) => this.lightBeacon(isle));
-    b.on('settings', () => { audio.applyVolumes(); });
+    b.on('settings', () => { audio.applyVolumes(); if (G.worldId) profile.updateWorld(G.worldId, { difficulty: G.settings.difficulty }); });
     b.on('settings:save', () => this.saveSettings());
     b.on('death', () => { sdk.gameplayStop(); });
     b.on('shark:killed', () => this.save());
@@ -75,23 +85,33 @@ export const game = {
 
   // ---------- saving ----------
   peekSave() {
+    // migrate the old single save into the first world slot
     try {
       const raw = sdk.dataGet(SAVE_KEY);
-      if (!raw) return;
-      const d = JSON.parse(raw);
-      if (d && d.v === 1) { G.hasSave = true; G.saveDay = d.env ? d.env.day : 1; this._save = d; }
-    } catch (e) { console.warn('save parse failed', e); }
+      if (raw && !profile.d.migrated) {
+        const d = JSON.parse(raw);
+        if (d && d.v === 1) {
+          const w = profile.newWorld('Voyage 1', G.settings.difficulty || 'normal');
+          w.day = d.env ? d.env.day : 1; w.cells = d.raft && d.raft.c ? d.raft.c.length : 4; w.travel = d.state ? d.state.travel : 0;
+          sdk.dataSet(WKEY(w.id), raw); sdk.dataRemove(SAVE_KEY);
+        }
+      }
+      profile.d.migrated = true; profile.save();
+    } catch (e) { console.warn('save migration failed', e); }
   },
   save() {
     if (!G.started || player.dead) return;
     const s = Object.assign({}, G.state); delete s.supplyMarker;
+    if (!G.worldId) return;
     const d = { v: 1, state: s, inv: inv.serialize(), raft: raft.serialize(), player: player.serialize(), env: { t: env.timeOfDay, day: env.day }, shark: shark.serialize(), t: Date.now() };
-    try { sdk.dataSet(SAVE_KEY, JSON.stringify(d)); G.hasSave = true; } catch (e) { console.warn('save failed', e); }
+    try { sdk.dataSet(WKEY(G.worldId), JSON.stringify(d)); } catch (e) { console.warn('save failed', e); }
+    profile.updateWorld(G.worldId, { last: Date.now(), day: env.day, cells: raft.cells.size, travel: Math.round(G.state.travel || 0), rank: G.state.level, difficulty: G.settings.difficulty });
+    if (!this.thumbT || performance.now() - this.thumbT > 45000) { this.thumbT = performance.now(); G.wantThumb = G.worldId; }
   },
   load(d) {
     G.state = Object.assign(freshState(), d.state);
     for (const k of ['discovered', 'blueprints', 'knownRecipes', 'seenRecipes', 'stats', 'ach', 'perks']) G.state[k] = G.state[k] || {};
-    G.state.bounties = G.state.bounties || []; G.state.notes = G.state.notes || [];
+    G.state.bounties = G.state.bounties || []; G.state.notes = G.state.notes || []; G.state.boostT = G.state.boostT || {};
     inv.load(d.inv); raft.load(d.raft); player.load(d.player);
     env.timeOfDay = d.env ? d.env.t : 0.3; env.day = d.env ? d.env.day : 1;
     shark.load(d.shark || {});
@@ -101,27 +121,63 @@ export const game = {
     if (G.state.beaconLit) G.state.quest = Math.max(G.state.quest, 15);
   },
 
-  start(fresh) {
+  resetTransient() {
+    islands.clear(); debris.clear();
+    tools.hook.state = 'idle'; tools.hook.items = []; tools.fish.state = 'idle'; G.bait.active = false;
+    for (const w of fauna.whales.slice()) { this.scene.remove(w.obj); } fauna.whales.length = 0;
+    shark.alive = false; shark.obj.visible = false; shark.state = 'none'; shark.boss = false;
+    G.hurtFlash = 0; G.camShake = 0; G.sleeping = false; this.elderT = 0; this.V.set(0, 0);
+    progress.eventT = 150;
+  },
+  startWorld(id, fresh = false) {
     audio.init();
-    if (fresh || !this._save) {
+    if (G.started && G.worldId && G.worldId !== id) this.save();
+    if (G.started && G.worldId === id && !fresh) { ui.close(); return; } // resume current
+    const w = profile.world(id); if (!w) return;
+    let data = null;
+    if (!fresh) { try { data = JSON.parse(sdk.dataGet(WKEY(id)) || 'null'); } catch (e) { data = null; } }
+    this.resetTransient();
+    G.worldId = id;
+    G.settings.difficulty = w.difficulty || 'normal';
+    if (!data) {
       G.state = freshState();
       inv.reset(); raft.newRaft(); player.reset(); player.pos.set(0.75, C.DECK, 0.75); player.hp = 100; player.food = 82; player.water = 78; player.o2 = 30; player.yaw = Math.atan2(-Math.cos(G.state.currentDir), -Math.sin(G.state.currentDir)); player.pitch = -0.12;
-      islands.clear(); debris.clear(); islands.nextAt = 150;
+      islands.nextAt = 150;
       env.timeOfDay = 0.29; env.day = 1; env.setWeather('clear');
-      shark.alive = false; shark.obj.visible = false; shark.tier = 0; shark.respawnT = 35;
+      shark.tier = 0; shark.respawnT = profile.d.tutorialDone ? 35 : 9999;
       inv.add('hook_plastic', 1, true);
-      // a few starter pieces floating nearby so the first minute is busy
       for (let i = 0; i < 9; i++) { const k = ['plank', 'plastic', 'leaf'][i % 3]; const a = rand(-0.8, 0.8); debris.spawn(k, Math.cos(G.state.currentDir + Math.PI + a) * rand(-14, -40) + rand(-6, 6), Math.sin(G.state.currentDir + Math.PI + a) * rand(-14, -40) + rand(-6, 6)); }
-      this._save = null;
-    } else {
-      this.load(this._save); this._save = null;
-    }
+    } else this.load(data);
     G.started = true; G.paused = false;
     ui.close();
     sdk.gameplayStart();
     progress.daily();
     this.save();
     if (shark.alive) shark.timer = 30;
+    if (!data && !profile.d.tutorialDone) setTimeout(() => tutorial.start(), 600);
+    if (profile.d.welcome) {
+      const show = () => { if (!profile.d.welcome) return; profile.d.welcome = false; profile.save(); ui.banner('Welcome gift', 'You have ' + profile.pearls + ' Pearls to spend. Open the Shop from the pause menu (' + G.keyLabel('pause') + ').', 'gold'); };
+      if (profile.d.tutorialDone) setTimeout(show, 6000); else G.bus.on('tutorial:done', () => setTimeout(show, 4500));
+    }
+  },
+  toMenu() {
+    this.save();
+    G.wantThumb = G.worldId;
+    tutorial.active && tutorial.finish(true);
+    G.started = false; G.paused = false;
+    sdk.gameplayStop();
+    ui.open('title');
+  },
+  useBoost(id) {
+    const it = byId(id); if (!it || !profile.takeBoost(id)) return;
+    const s = G.state; s.boostT = s.boostT || {};
+    if (id === 'boost_lucky') s.boostT.lucky = (s.boostT.lucky || 0) + it.dur;
+    if (id === 'boost_repel') { s.boostT.repel = (s.boostT.repel || 0) + it.dur; if (shark.alive && shark.state !== 'dead') shark.flee(); }
+    if (id === 'boost_xp') s.boostT.xp = (s.boostT.xp || 0) + it.dur;
+    if (id === 'boost_flare') { const c = debris.rare('supply'); G.state.supplyMarker = c; }
+    if (id === 'boost_kit') progress.give({ plank: 12, plastic: 12, leaf: 8, rope: 4, scrap: 4 }, 'Salvage Kit');
+    audio.ui('perfect', 0.7);
+    ui.banner('Boost activated', it.name, 'gold');
   },
 
   sleep() {
@@ -209,6 +265,7 @@ export const game = {
     if (G.paused) { player.updateCamera(dt); return; }
     G.t += dt;
     env.update(dt);
+    for (const k in G.state.boostT || {}) if (G.state.boostT[k] > 0) G.state.boostT[k] = Math.max(0, G.state.boostT[k] - dt);
     this.navigate(dt);
     raft.update(dt);
     // physics substeps keep movement identical at 60/144/240 Hz
@@ -224,6 +281,8 @@ export const game = {
     fauna.update(dt, G.flow, cam);
     shark.update(dt);
     stationsTick(dt);
+    pets.update(dt);
+    tutorial.update(dt);
     ocean.update(dt, cam);
     particles.update(dt, G.flow, (x, z) => ocean.heightAt(x, z));
     this.tickT += dt;
@@ -247,6 +306,7 @@ export const game = {
     shark.update(dt);
     debris.update(dt, G.flow);
     stationsTick(dt);
+    pets.update(dt);
     // slow cinematic orbit around the raft
     const a = G.t * 0.05;
     const cam = this.camera;

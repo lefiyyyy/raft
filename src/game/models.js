@@ -135,7 +135,7 @@ function hookModel(scrap) {
   return group(h, grip, coil, head);
 }
 export function hookHeadModel(scrap) {
-  const headMat = scrap ? MAT.iron : MAT.plasticOrange;
+  const headMat = scrap ? MAT.iron : MAT.hookHead;
   const g = group();
   for (let i = 0; i < 3; i++) { const a = mesh(new THREE.TorusGeometry(0.09, 0.016, 6, 12, Math.PI), headMat); a.rotation.y = (i * Math.PI * 2) / 3; a.position.y = 0.0; g.add(a); }
   const s = mesh(cylGeo(0.016, 0.016, 0.22, 6), headMat); s.position.y = 0.1; g.add(s);
@@ -334,7 +334,7 @@ function flagModel() {
   const g = group();
   const p = stick(2.4, 0.03, MAT.wood); p.position.y = 1.2; g.add(p);
   const fg = new THREE.PlaneGeometry(0.9, 0.5, 10, 2);
-  const f = mesh(fg, new THREE.MeshStandardMaterial({ color: 0xc8462c, side: THREE.DoubleSide, roughness: 0.8 })); f.position.set(0.47, 2.15, 0); g.add(f);
+  const f = mesh(fg, MAT.flag); f.position.set(0.47, 2.15, 0); g.add(f);
   g.userData.flag = f; g.userData.flagBase = fg.attributes.position.array.slice();
   return g;
 }
@@ -461,4 +461,4 @@ export function stairsGeo() {
   for (const x of [-0.6, 0.6]) { const g = boxGeo(0.08, 0.22, Math.hypot(T, H), 0.8, rnd); tf(g, x, H / 2, 0, Math.atan2(H, T), 0, 0); parts.push(g); }
   return merge(parts);
 }
-export { rockGeo, cylGeo, lathe, mesh, group, tf, merge, stick };
+export { rockGeo, cylGeo, lathe, mesh, group, tf, merge, stick, sailModel, hookModel, flagModel };
