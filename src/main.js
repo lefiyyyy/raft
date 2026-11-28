@@ -175,6 +175,9 @@ async function boot() {
       if (c.fov) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
       camera.updateMatrixWorld();
       U.uCamUnder.value = c.pos.y < ocean.heightAt(c.pos.x, c.pos.z) ? 1 : 0;
+      const under = U.uCamUnder.value > 0.5;
+      ocean.abyss.visible = !under; ocean.abyssDome.visible = under;
+      if (under) { ocean.abyssDome.position.copy(camera.position); ocean.abyssDome.material.color.copy(env.uwColor).multiplyScalar(0.6); }
     }
     post.viewPass.enabled = !(G.cineCam && !G.cineCam.view);
     juice.update(dt, camera);
@@ -200,7 +203,7 @@ async function boot() {
     if (U.uCamUnder.value) { scene.fog.color.copy(env.uwColor); scene.fog.density = 0.055 + env.night * 0.02; }
     particles.setScale(renderer.domElement.height / renderer.getPixelRatio() * renderer.getPixelRatio(), scene.fog.color, scene.fog.density);
     ui.update(dt);
-    post.render();
+    if (!G.skipRender) post.render();
     if (G.wantThumb) { // capture a small world thumbnail right after rendering
       try {
         const tc = thumbCanvas || (thumbCanvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }));

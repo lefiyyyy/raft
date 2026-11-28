@@ -736,3 +736,10 @@ html, body {
 .touch-ui .note { font-size: 1.5rem; padding: 1.4rem 1.6rem; max-height: 76vh; overflow: auto; }
 .touch-ui .mm-main, .touch-ui .mm-side, .touch-ui .shop-r { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .touch-ui .center-col { max-height: 96vh; overflow: auto; }
+
+/* narrow / portrait desktop windows: lift vitals above the hotbar */
+@media (max-aspect-ratio: 1/1) {
+  html:not(.touch-ui) .vitals { bottom: 6.6rem; }
+  html:not(.touch-ui) .level { bottom: 11.6rem; }
+  html:not(.touch-ui) .heldname { bottom: 6.4rem; left: auto; right: 1.4rem; transform: none; }
+}
