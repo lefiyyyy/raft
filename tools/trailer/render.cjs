@@ -24,7 +24,7 @@ const fs = require('fs'); const path = require('path');
     html { font-size: ${rem}px !important; }
     body.v-cine #hud > *:not(.juice):not(.lootwrap):not(.banner) { visibility: hidden !important; }
     body:not(.v-banner) #hud .banner { visibility: hidden !important; }
-    body.v-game #hud .tracker, body.v-game #hud .clock, body.v-game #hud .feed, body.v-game #hud .toastwrap, body.v-game #hud .boostchips, body.v-game #hud .fps, body.v-game #hud .achwrap, body.v-game #hud .heldname, body.v-game #hud #prompt, body.v-game #hud .hunt { visibility: hidden !important; }
+    body.v-game #hud .tracker, body.v-game #hud .clock, body.v-game #hud .feed, body.v-game #hud .toastwrap, body.v-game #hud .boostchips, body.v-game #hud .fps, body.v-game #hud .achwrap, body.v-game #hud .heldname, body.v-game #hud #prompt, body.v-game #hud .hunt, body.v-game #hud #buildPrompt { visibility: hidden !important; }
     #hud .ft { font-size: 2.3rem !important; } #hud .ft.crit { font-size: 3.6rem !important; } #hud .ft.screen.pearl { font-size: 2.6rem !important; }
     #hud .combo span { font-size: 2.2rem !important; } #hud .combo b { font-size: 6rem !important; }
     #hud .perfect { font-size: 2.8rem !important; } #hud .lvburst .lvn { font-size: 5rem !important; } #hud .lvburst .lvp { font-size: 2rem !important; }

@@ -5,8 +5,8 @@ so it is smooth even on a machine that can't run the game in real time.
 
 ```
 npm run build && npx vite preview --port 4173 &
-node tools/trailer/render.cjs L 1920 1080 out_land high      # landscape frames (JPEG + meta.json)
-node tools/trailer/render.cjs P 1080 1620 out_port high      # portrait 2:3
+DIRECTOR=director3.page.js node tools/trailer/render.cjs L 1920 1080 out_land high   # landscape frames (JPEG + meta.json)
+DIRECTOR=director3.page.js node tools/trailer/render.cjs P 1080 1620 out_port high   # portrait 2:3
 python3 tools/trailer/post.py out_land preview_landscape.mp4 # edit: flashes, punches, RGB split, grade
 python3 tools/trailer/post.py out_port preview_portrait.mp4
 python3 tools/trailer/music.py out_land/meta.json music.m4a  # optional soundtrack for social cuts

@@ -139,11 +139,14 @@ sfx('bubbles', UW0 + 0.05, 0.9); sfx('bubbles', UW0 + 0.6, 0.6, 0.8)
 
 # stop before the lunge, then the final impact
 lg = [e['g'] / FPS for e in meta['events'] if e['n'] == 'lunge']
-tl = lg[0] if lg else S['lunge'] + 14 / FPS
-gap0, gap1 = t2i(tl - 0.12), t2i(tl + 0.02)
-music[gap0:gap1] *= np.linspace(1, 0, gap1 - gap0)[:, None]
-put(music, tl - 0.45, riser(0.45, 0.35))
-put(music, tl + 0.12, boom(0.55)); sfx('growl1', tl + 0.05, 0.9, 0.9); sfx('splash_big', tl + 0.2, 0.9)
+if not lg and 'finale' in S:  # v3: the last big breach is in the finale
+    lg = [e['g'] / FPS for e in meta['events'] if e['n'] == 'breach' and e['g'] / FPS > S['finale']]
+if lg or 'lunge' in S:
+    tl = lg[0] if lg else S['lunge'] + 14 / FPS
+    gap0, gap1 = t2i(tl - 0.12), t2i(tl + 0.02)
+    music[gap0:gap1] *= np.linspace(1, 0, gap1 - gap0)[:, None]
+    put(music, tl - 0.45, riser(0.45, 0.35))
+    put(music, tl + 0.12, boom(0.55)); sfx('growl1', tl + 0.05, 0.9, 0.9); sfx('splash_big', tl + 0.2, 0.9)
 put(music, END, boom(0.6)); put(music, END, kick(0.8, big=True)); sfx('reveal_legend', END + 0.02, 0.6)
 # ring out the last chord under the logo
 ch = supersaw([E(m) for m in [52, 59, 64, 67, 71]], DUR - END + 0.6, 0.5)
