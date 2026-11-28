@@ -169,7 +169,7 @@ export const input = {
   keyLabel(action) {
     if (action === 'use') return G.isTouch ? 'USE' : 'LMB';
     if (action === 'alt') return G.isTouch ? 'ALT' : 'RMB';
-    if (G.isTouch) { const t = { interact: 'E', jump: 'JUMP', dive: 'DIVE', inventory: 'BAG', rotate: 'R', journal: 'LOG', pause: 'II' }; if (t[action]) return t[action]; }
+    if (G.isTouch) { const t = { interact: '✋', jump: 'JUMP', dive: 'DIVE', inventory: 'BAG', rotate: 'ROTATE', journal: 'LOG', pause: 'II', sprint: 'PUSH STICK' }; if (t[action]) return t[action]; }
     const code = (ACTIONS[action] || [action])[0];
     if (labels[code]) return labels[code];
     if (code.startsWith('Key')) return code.slice(3);

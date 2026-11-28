@@ -14,12 +14,12 @@ function steps() {
   const t = G.isTouch;
   return [
     { id: 'welcome', title: 'Welcome aboard', text: 'You are adrift on four planks of driftwood. Salvage what floats by, build your raft and survive the open sea.', auto: 4.5 },
-    { id: 'look', title: 'Look around', text: t ? 'Drag the right side of the screen to look.' : MOUSE + ' Move the mouse to look around.', check: (s) => s.look > 2.2 },
-    { id: 'move', title: 'Walk your raft', text: t ? 'Use the left thumb-stick to walk.' : kb('forward') + kb('left') + kb('back') + kb('right') + ' Walk around. Careful at the edge!', check: (s) => s.walk > 1.6 },
-    { id: 'throw', title: 'Throw your hook', text: (t ? 'Hold <b>USE</b>' : 'Hold ' + MOUSE) + ' to charge, release to throw. Let go inside the <b class="gold">gold zone</b> for a perfect throw.', hl: '.hotbar .slot:first-child', spawn: true, check: () => G.tools && G.tools.hook.state !== 'idle' },
-    { id: 'reel', title: 'Reel it in', text: (t ? 'Hold <b>USE</b>' : 'Hold ' + MOUSE) + ' to pull the hook back. Everything it touches is yours. Grab two at once for a <b class="gold">HAUL</b> bonus!', check: (s) => (G.state.stats.debris || 0) > s.debris0 },
+    { id: 'look', title: 'Look around', text: t ? 'Drag your thumb across the right side of the screen to look.' : MOUSE + ' Move the mouse to look around.', check: (s) => s.look > 2.2 },
+    { id: 'move', title: 'Walk your raft', text: t ? 'Put your left thumb down anywhere on the left side and slide it to walk. Push it all the way up to sprint.' : kb('forward') + kb('left') + kb('back') + kb('right') + ' Walk around. Careful at the edge!', check: (s) => s.walk > 1.6 },
+    { id: 'throw', title: 'Throw your hook', text: (t ? 'Hold the <b>THROW</b> button' : 'Hold ' + MOUSE) + ' to charge, release to throw. Let go inside the <b class="gold">gold zone</b> for a perfect throw.', hl: t ? '.touch .tb.use' : '.hotbar .slot:first-child', spawn: true, check: () => G.tools && G.tools.hook.state !== 'idle' },
+    { id: 'reel', title: 'Reel it in', text: (t ? 'Hold <b>REEL</b>' : 'Hold ' + MOUSE) + ' to pull the hook back. Everything it touches is yours. Grab two at once for a <b class="gold">HAUL</b> bonus!', check: (s) => (G.state.stats.debris || 0) > s.debris0 },
     { id: 'vitals', title: 'Stay alive', text: 'Watch your <b style="color:#ff7b6b">health</b>, <b style="color:#ffb547">food</b> and <b style="color:#5cc4ff">water</b>. Boil seawater before you drink it and cook your fish.', hl: '.vitals', auto: 6 },
-    { id: 'craft', title: 'Craft from salvage', text: 'Press ' + kb('inventory') + ' to open your bag. Craft rope, tools, a purifier and more from what you salvage.', hl: '.hotbar', check: () => G.ui && (G.ui.screen === 'inv' || G.ui.screen === 'chest') },
+    { id: 'craft', title: 'Craft from salvage', text: (t ? 'Tap the bag button (top left)' : 'Press ' + kb('inventory')) + ' to open your bag. Craft rope, tools, a purifier and more from what you salvage.', hl: t ? '.touch .m-bag' : '.hotbar', check: () => G.ui && (G.ui.screen === 'inv' || G.ui.screen === 'chest') },
     { id: 'shark', title: 'Something is circling', text: 'This eye shows the shark\'s mood. When it bites your raft, stab it with a spear until it flees.', hl: '.hunt', auto: 6 },
     { id: 'goals', title: 'Your voyage', text: 'Objectives lead you to Vesper Station. Bounties, achievements and ranks earn <b class="gold">Pearls</b> to spend in the Shop.', hl: '.tracker', auto: 6 }
   ];

@@ -259,7 +259,8 @@ export const player = {
     if (G.camShake > 0) { _e.x += (Math.random() - 0.5) * G.camShake * 0.03; _e.y += (Math.random() - 0.5) * G.camShake * 0.03; G.camShake = Math.max(0, G.camShake - dt * 3); }
     cam.quaternion.setFromEuler(_e);
     // FOV: sprint kick + spyglass zoom
-    const target = (G.zoom ? 22 : G.settings.fov) + (this.sprinting ? 6 : 0);
+    const base = cam.aspect >= 1 ? G.settings.fov : Math.min(100, G.settings.fov + (1 - cam.aspect) * 34);
+    const target = (G.zoom ? 22 : base) + (this.sprinting ? 6 : 0);
     if (Math.abs(cam.fov - target) > 0.05) { cam.fov += (target - cam.fov) * damp(8, dt); cam.updateProjectionMatrix(); }
     U.uCamUnder.value = this.underwater ? 1 : 0;
   },

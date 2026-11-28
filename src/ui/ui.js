@@ -134,6 +134,15 @@ export const ui = {
       strip.appendChild(m); this.markers[k] = m;
     }
     this.strip = strip;
+    if (G.isTouch) {
+      const tr = $('.tracker', h); tr.classList.add('interactive');
+      tr.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.trackerOpen = !this.trackerOpen; clearTimeout(this._trT); this._trh = null; this.renderTracker(); audio.ui('click', 0.3); });
+      G.bus.on('quest:done', () => this.peekTracker());
+    }
+  },
+  peekTracker() {
+    this.trackerOpen = true; this._trh = null;
+    clearTimeout(this._trT); this._trT = setTimeout(() => { this.trackerOpen = false; this._trh = null; }, 7000);
   },
 
   renderHotbar() {
@@ -213,11 +222,16 @@ export const ui = {
     // crosshair, prompt and hold progress every frame
     const pr = $('#prompt', this.hud);
     let html = '';
-    if (G.prompt) {
+    if (G.prompt && G.isTouch) {
+      // on touch the context buttons carry the action; only name the target here
+      if (G.prompt.title && G.prompt.title !== G.prompt.text) html += `<div class="title h">${esc(G.prompt.title)}</div>`;
+      if (!G.prompt.key) html += `<div class="p info">${esc(G.prompt.text)}</div>`;
+    } else if (G.prompt) {
       if (G.prompt.title && G.prompt.title !== G.prompt.text) html += `<div class="title h">${esc(G.prompt.title)}</div>`;
       html += `<div class="p ${G.prompt.key ? '' : 'info'}">${G.prompt.key ? kb(G.prompt.key) : ''}${esc(G.prompt.text)}</div>`;
       if (G.altPrompt) html += `<br><div class="p">${kb(G.altPrompt.key)}${esc(G.altPrompt.text)}</div>`;
-    } else if (p.canClimb && p.mode === 'swim') html = `<div class="p">${kb('jump')}Climb aboard</div>`;
+    } else if (p.canClimb && p.mode === 'swim') html = G.isTouch ? '' : `<div class="p">${kb('jump')}Climb aboard</div>`;
+    else if (G.isTouch) { /* USE button is labelled instead */ }
     else if (G.cupPrompt && inv.heldDef() && inv.heldDef().tool === 'cup') html = `<div class="p">${kb('use')}Scoop seawater</div>`;
     else if (!G.buildPrompt && inv.heldDef() && inv.heldDef().cat === 'food' && !G.menuOpen) { const d = inv.heldDef(); html = `<div class="p info">${kb('use')}${d.drink ? 'Drink' : d.heal ? 'Apply' : 'Eat'}</div>`; }
     if (html !== this._ph) { pr.innerHTML = html; this._ph = html; }
@@ -235,6 +249,7 @@ export const ui = {
     fw.classList.toggle('hidden', !G.fishUI);
     if (G.fishUI) { $('.fishmeter i', fw).style.height = clamp(G.fishUI.tension * 100, 0, 100) + '%'; $('.fishlbl', fw).textContent = G.fishUI.tension > 0.75 ? 'EASE OFF!' : 'REEL ' + Math.max(0, G.fishUI.dist - 2).toFixed(1) + ' m'; }
     this.updateCompass();
+    this.touchFrame();
     // throttled HUD (10 Hz)
     if (this._t < 0.1) return; this._t = 0;
     this.setGauge('hp', p.hp / p.maxHp, Math.round(p.hp));
@@ -270,6 +285,7 @@ export const ui = {
     this.hud.classList.toggle('off', !G.started || this.screen === 'title' || this.screen === 'ending');
     if (G.isTouch && this.touch) this.touch.setVisible(G.started && !G.menuOpen);
   },
+  touchFrame() { if (G.isTouch && this.touch) this.touch.update(); },
   setGauge(k, v, n) {
     const g = this.g[k]; v = clamp(v, 0, 1);
     g.querySelector('.fg').setAttribute('stroke-dashoffset', 163.4 * (1 - v));
@@ -309,6 +325,13 @@ export const ui = {
     const s = G.state;
     let html = '';
     const q = progress.quest();
+    if (G.isTouch && !this.trackerOpen) {
+      if (q) { const [c, m] = q.check(); html += `<div class="q mini"><div class="tag">OBJECTIVE ${s.quest + 1}/${QUESTS.length} <span class="more">▾</span></div><div class="tt">${esc(q.title)}</div><div class="pb"><i style="width:${c / m * 100}%"></i></div></div>`; }
+      const open = s.bounties.filter((b) => !b.done).length;
+      if (open) html += `<div class="b mini"><span>${open} bounties</span><span class="cnt">▾</span></div>`;
+      if (html !== this._trh) { tr.innerHTML = html; this._trh = html; }
+      return;
+    }
     if (q && G.settings.hints) {
       const [c, m] = q.check();
       html += `<div class="q"><div class="tag">OBJECTIVE ${s.quest + 1}/${QUESTS.length}</div><div class="tt">${esc(q.title)}</div><div class="ds">${progress.questDesc(q)}</div><div class="pb"><i style="width:${c / m * 100}%"></i></div></div>`;
@@ -489,20 +512,55 @@ export const ui = {
       lh += this.slotHTML(e ? { id: e.id, n: 1 } : null, false, undefined, `data-t="eq" data-i="${k}"`).replace('</div>', `<span class="lbl">${k.toUpperCase()}</span></div>`);
     }
     lh += `<div class="stats-mini">Health <b>${Math.round(p.hp)}/${p.maxHp}</b><br>Food <b>${Math.round(p.food)}</b> · Water <b>${Math.round(p.water)}</b><br>XP <b>${Math.round(s.xp)}/${progress.need(s.level)}</b></div></div>`;
-    lh += `<div class="sec" style="margin-top:1.4rem"><span>Backpack</span><span style="color:var(--muted);font-size:.8rem">SHIFT-click to move · right-click to use</span></div><div class="grid5">`;
+    lh += `<div class="sec" style="margin-top:1.4rem"><span>Backpack</span><span style="color:var(--muted);font-size:.8rem">${G.isTouch ? 'Tap an item for actions' : 'SHIFT-click to move · right-click to use'}</span></div><div class="grid5">`;
     for (let i = HOTBAR; i < TOTAL; i++) lh += this.slotHTML(inv.slots[i], false, undefined, `data-t="inv" data-i="${i}"`);
     lh += `</div><div class="sec" style="margin-top:.8rem"><span>Hotbar</span></div><div class="grid5">`;
     for (let i = 0; i < HOTBAR; i++) lh += this.slotHTML(inv.slots[i], i === inv.sel, (i + 1) % 10, `data-t="inv" data-i="${i}"`);
-    lh += `</div><div class="hint-line">${kb('inventory')} close</div>`;
+    lh += `</div>` + (G.isTouch ? '<button class="btn small invclose" data-a="close">Close</button>' : `<div class="hint-line">${kb('inventory')} close</div>`);
     L.innerHTML = lh;
     if (this.chest) {
       const items = this.chestItems();
-      let rh = `<div class="sec"><span>${esc(ITEMS[this.chest.id].name)}</span><span style="color:var(--muted);font-size:.8rem">SHIFT-click to transfer</span></div><div class="grid5">`;
+      let rh = `<div class="sec"><span>${esc(ITEMS[this.chest.id].name)}</span><span style="color:var(--muted);font-size:.8rem">${G.isTouch ? 'Tap an item, then Transfer' : 'SHIFT-click to transfer'}</span></div><div class="grid5">`;
       for (let i = 0; i < items.length; i++) rh += this.slotHTML(items[i], false, undefined, `data-t="ch" data-i="${i}"`);
       rh += `</div><div class="actions" style="margin-top:1rem"><button class="btn small" data-a="stash">Stash materials</button><button class="btn small" data-a="takeall">Take all</button><button class="btn small" data-a="close">Close</button></div>`;
       R.innerHTML = rh;
     } else this.renderCraft(R);
     this.cursorEl.classList.toggle('hidden', !this.cursor);
+    if (this.cursor) { const src = this.overlay.querySelector(`[data-t="${this.cursor.t}"][data-i="${this.cursor.i}"]`); if (src) src.classList.add('cursor-src'); }
+    this.renderItemBar();
+  },
+  // Touch: picking an item up shows what it is and what you can do with it.
+  renderItemBar() {
+    let bar = this.overlay.querySelector('.itembar');
+    const s = this.cursor ? this.refOf(this.cursor.t, this.cursor.i) : null;
+    if (!G.isTouch || !s) { if (bar) bar.remove(); return; }
+    const d = ITEMS[s.id]; const t = this.cursor.t;
+    if (!bar) { bar = el('div', 'itembar panel interactive'); this.overlay.appendChild(bar); }
+    let f = '';
+    if (d.cat === 'food') f = [d.food ? 'Food ' + (d.food > 0 ? '+' : '') + d.food : '', d.water ? 'Water ' + (d.water > 0 ? '+' : '') + d.water : '', d.hp ? 'Health ' + (d.hp > 0 ? '+' : '') + d.hp : ''].filter(Boolean).join(' · ');
+    if (d.dmg) f = 'Damage ' + d.dmg;
+    if (s.dur !== undefined && d.dur) f += (f ? ' · ' : '') + 'Durability ' + Math.round(s.dur) + '/' + d.dur;
+    const acts = [];
+    if (t === 'inv') {
+      if (d.slot) acts.push(['use', 'Equip']);
+      else if (d.cat === 'food' && (d.food || d.water > 0 || d.heal)) acts.push(['use', d.drink ? 'Drink' : d.heal ? 'Apply' : 'Eat']);
+      acts.push(['move', this.chest ? 'Store' : (+this.cursor.i < HOTBAR ? 'To backpack' : 'To hotbar')]);
+      if (s.n > 1) acts.push(['split', 'Split']);
+    } else if (t === 'ch') acts.push(['move', 'Take']);
+    acts.push(['cancel', '✕']);
+    bar.innerHTML = `<img src="${icon(s.id)}" alt=""><div class="ib-t"><div class="tn">${esc(d.name)}${s.n > 1 ? ' ×' + s.n : ''}</div><div class="td">${esc(d.desc)}</div>${f ? '<div class="tf">' + f + '</div>' : ''}<div class="ib-h">Tap another slot to move it there</div></div><div class="ib-a">${acts.map(([a, l], k) => `<button class="btn small${k === 0 && a !== 'cancel' ? ' primary' : ''}" data-ia="${a}">${l}</button>`).join('')}</div>`;
+  },
+  itemAction(a) {
+    const src = this.cursor; this.cursor = null; this.cursorEl.classList.add('hidden');
+    if (!src) return;
+    audio.ui('click', 0.4);
+    if (a === 'move') { this.quickMove(src.t, src.i); this.renderInvScreen(); return; }
+    if (a === 'use') { this.invRightClick({ target: { closest: () => ({ dataset: { t: src.t, i: src.i } }) } }); this.renderInvScreen(); return; }
+    if (a === 'split') {
+      const s = inv.slots[+src.i];
+      if (s && s.n > 1) { const half = Math.floor(s.n / 2); for (let j = HOTBAR; j < TOTAL; j++) if (!inv.slots[j]) { inv.slots[j] = { id: s.id, n: half }; s.n -= half; inv.changed(); return; } this.toast('No free slot'); }
+    }
+    this.renderInvScreen();
   },
   chestItems() {
     const d = this.chest.data; const n = ITEMS[this.chest.id].slots || 15;
@@ -554,6 +612,8 @@ export const ui = {
     else if (t === 'eq') inv.equip[i] = v ? { id: v.id } : null;
   },
   invClick(e) {
+    const ia = e.target.closest('[data-ia]');
+    if (ia) { this.itemAction(ia.dataset.ia); return; }
     const a = e.target.closest('[data-a]');
     if (a) {
       audio.ui('click', 0.5);
@@ -580,6 +640,7 @@ export const ui = {
       this.cursorEl.innerHTML = `<img src="${icon(s.id)}">${s.n > 1 ? '<span>' + s.n + '</span>' : ''}`;
       this.cursorEl.classList.remove('hidden'); this.cursorEl.style.left = e.clientX + 'px'; this.cursorEl.style.top = e.clientY + 'px';
       sl.classList.add('cursor-src'); audio.ui('click', 0.3);
+      this.renderItemBar();
       return;
     }
     // drop
@@ -656,9 +717,9 @@ export const ui = {
       const a = (i / items.length) * Math.PI * 2 - Math.PI / 2;
       const c = PIECES[p].cost; const ok = inv.has(c);
       const cost = Object.keys(c).map((k) => c[k] + ' ' + ITEMS[k].name).join(', ') || 'Refund 50%';
-      h += `<div class="it${G.state.buildPiece === p ? ' on' : ''}" data-p="${p}" style="left:calc(50% + ${Math.cos(a) * R}rem);top:calc(50% + ${Math.sin(a) * R}rem);${ok ? '' : 'opacity:.55'}"><img src="${icon('piece_' + p)}"><span>${esc(PIECES[p].name)}</span><small>${esc(cost)}</small></div>`;
+      h += `<div class="it${G.state.buildPiece === p ? ' on' : ''}" data-p="${p}" style="left:calc(50% + ${Math.cos(a) * R}em);top:calc(50% + ${Math.sin(a) * R}em);${ok ? '' : 'opacity:.55'}"><img src="${icon('piece_' + p)}"><span>${esc(PIECES[p].name)}</span><small>${esc(cost)}</small></div>`;
     });
-    h += `<div class="mid"><div class="nm">Build</div><div class="ds">Pick a piece. ${kb('rotate')}rotates stairs and stations.</div></div></div>`;
+    h += `<div class="mid"><div class="nm">Build</div><div class="ds">${G.isTouch ? 'Pick a piece. ROTATE turns stairs and stations.' : 'Pick a piece. ' + kb('rotate') + 'rotates stairs and stations.'}</div></div></div>`;
     o.innerHTML = h;
     o.onclick = (e) => {
       const it = e.target.closest('[data-p]');

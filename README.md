@@ -74,11 +74,19 @@ When submitting, enable **Progress Save → "Yes, using the Data Module"** so sa
 - Fixed-step physics, so movement is identical at 60, 144 and 240 Hz.
 - Automatic quality tiers plus dynamic resolution keep low-end devices (4 GB Chromebooks) smooth.
 - Responsive HUD tested at 800×450, 821×462, 1280×720 and 1920×1080. Touch controls appear on mobile and tablet.
+- Phones: dedicated touch layout for landscape and portrait (safe-area aware), tested at 740×320, 780×340 and 390×760.
+  The canvas re-measures its container every few frames, so iframe resizes and rotations never leave a half-drawn screen.
 
 ## Controls
 
 WASD move · Mouse look · Space jump/swim up/climb · C dive · Shift sprint · E interact (hold to gather) · LMB use (hold to charge) ·
 RMB build menu / zoom · R rotate / secondary · Tab inventory & crafting · J journal · F quick-eat · Q drop · P pause · 1–0 / wheel hotbar.
+
+**Touch:** a floating thumb-stick on the left (push it all the way up to sprint), drag anywhere on the right to look.
+The big action button is labelled with what the held item does (THROW / REEL / STRIKE / BUILD / EAT…) and you can
+drag on it to aim while holding. JUMP is always there; DIVE, ROTATE, PIECES/ZOOM and the gold interact pill
+("Pick up Plank", "Pet Pinch"…) only appear when they do something. Tap hotbar slots to select. In the bag, tap an item
+for Use / Equip / Move / Split, or tap another slot to move it. Tap the objective card to expand it.
 
 ## Project layout
 

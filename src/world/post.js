@@ -78,7 +78,7 @@ export const post = {
   init(renderer, scene, camera, viewScene, viewCam) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, {
-      type: THREE.HalfFloatType, samples: G.quality === 'low' ? 0 : (G.quality === 'medium' ? 2 : 4)
+      type: THREE.HalfFloatType, samples: G.quality === 'low' || G.isTouch ? 0 : (G.quality === 'medium' ? 2 : 4)
     });
     this.composer = new EffectComposer(renderer, rt);
     this.renderPass = new RenderPass(scene, camera);
