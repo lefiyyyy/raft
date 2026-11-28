@@ -88,7 +88,7 @@ void main(){
   float shallow = 0.0;
   for (int i=0;i<4;i++){ if(i>=uIsleCount) break; vec4 is = uIsles[i]; float r = length(vWP.xz - is.xy); shallow = max(shallow, 1.0 - smoothstep(is.z, is.w, r)); }
 
-  if (uCamUnder < 0.5 || gl_FrontFacing) {
+  if (uCamUnder < 0.5) { // from below every fragment is the underside (folded wave faces near the horizon used to flash white)
     // ---------- seen from above ----------
     float NdV = max(dot(n, V), 0.0);
     float F = 0.02 + 0.98*pow(1.0 - NdV, 5.0);
