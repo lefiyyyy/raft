@@ -454,6 +454,46 @@ export function railingParts() {
   const rope = [tf(cylGeo(0.015, 0.015, T, 5), 0, 0.55, 0, 0, 0, Math.PI / 2), tf(cylGeo(0.015, 0.015, T, 5), 0, 0.3, 0, 0, 0, Math.PI / 2)];
   return { wood: merge(wood), rope: merge(rope) };
 }
+export function windowParts() {
+  const rnd = mulberry32(778); const T = 1.5, H = 2.35;
+  const planks = [], frame = [], glass = [];
+  for (let i = 0; i < 5; i++) {
+    const x = -0.6 + i * 0.3;
+    if (i === 0 || i === 4) planks.push(tf(boxGeo(0.28, H - 0.1, 0.05, 0.55, rnd), x, H / 2, 0));
+    else { planks.push(tf(boxGeo(0.28, 0.85, 0.05, 0.55, rnd), x, 0.47, 0)); planks.push(tf(boxGeo(0.28, 0.5, 0.05, 0.55, rnd), x, H - 0.3, 0)); }
+  }
+  frame.push(tf(boxGeo(1.0, 0.09, 0.12, 0.8, rnd), 0, 0.92, 0.02), tf(boxGeo(1.0, 0.09, 0.12, 0.8, rnd), 0, 1.82, 0.02));
+  frame.push(tf(boxGeo(0.08, 0.95, 0.12, 0.8, rnd), -0.46, 1.37, 0.02), tf(boxGeo(0.08, 0.95, 0.12, 0.8, rnd), 0.46, 1.37, 0.02));
+  frame.push(tf(boxGeo(0.05, 0.9, 0.06, 0.8, rnd), 0, 1.37, 0.02), tf(boxGeo(0.9, 0.05, 0.06, 0.8, rnd), 0, 1.37, 0.02));
+  glass.push(tf(new THREE.PlaneGeometry(0.86, 0.86), 0, 1.37, 0));
+  return { planks: merge(planks), frame: merge(frame), glass: merge(glass) };
+}
+export function doorParts() {
+  const rnd = mulberry32(779); const T = 1.5, H = 2.35;
+  const planks = [], frame = [];
+  for (const x of [-0.6, -0.42, 0.42, 0.6]) planks.push(tf(boxGeo(0.19, H - 0.1, 0.05, 0.55, rnd), x, H / 2, 0));
+  planks.push(tf(boxGeo(0.66, 0.36, 0.05, 0.55, rnd), 0, H - 0.2, 0));
+  frame.push(tf(boxGeo(0.1, 2.0, 0.12, 0.8, rnd), -0.34, 1.0, 0.02), tf(boxGeo(0.1, 2.0, 0.12, 0.8, rnd), 0.34, 1.0, 0.02), tf(boxGeo(0.8, 0.12, 0.12, 0.8, rnd), 0, 2.02, 0.02));
+  frame.push(tf(boxGeo(T, 0.1, 0.09, 0.8, rnd), 0, H - 0.3, -0.04));
+  return { planks: merge(planks), frame: merge(frame) };
+}
+export function roofGeo() {
+  // four-sided thatch cap with a little overhang; sits on top of walls
+  const T = 1.5, o = 0.14, h = 0.85, a = T / 2 + o;
+  const g = new THREE.BufferGeometry();
+  const P = [[-a, 0, -a], [a, 0, -a], [a, 0, a], [-a, 0, a]], top = [0, h, 0];
+  const pos = [], uv = [];
+  for (let i = 0; i < 4; i++) {
+    const p0 = P[i], p1 = P[(i + 1) % 4];
+    pos.push(...p0, ...top, ...p1); uv.push(0, 0, 0.5, 1, 1, 0);
+    pos.push(...p0, ...p1, p1[0], -0.06, p1[2], ...p0, p1[0], -0.06, p1[2], p0[0], -0.06, p0[2]); uv.push(0, 1, 1, 1, 1, 0.9, 0, 1, 1, 0.9, 0, 0.9);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const ridge = tf(cylGeo(0.05, 0.05, 0.25, 6, 1), 0, h + 0.05, 0);
+  return { thatch: g, cap: merge([ridge]) };
+}
 export function pillarGeo() { return merge([tf(cylGeo(0.09, 0.1, 2.45, 10, 1), 0, 1.225, 0)]); }
 export function stairsGeo() {
   const rnd = mulberry32(9); const parts = []; const T = 1.5, H = 2.45, n = 8;

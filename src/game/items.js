@@ -91,15 +91,18 @@ export const item = (id) => I[id];
 
 // ---- build pieces (placed with the hammer, cost is taken directly) ----
 export const PIECES = {
-  foundation: { name: 'Foundation', cost: { plank: 2, plastic: 2 }, desc: 'Expands your raft.' },
-  floor: { name: 'Floor', cost: { plank: 2 }, desc: 'An upper deck. Needs a pillar below.' },
-  wall: { name: 'Wall', cost: { plank: 2 }, desc: 'Shelter from wind and spray.' },
-  railing: { name: 'Railing', cost: { plank: 1, rope: 1 }, desc: 'Keeps you from slipping overboard.' },
-  pillar: { name: 'Pillar', cost: { plank: 2 }, desc: 'Supports an upper floor.' },
-  stairs: { name: 'Stairs', cost: { plank: 5 }, desc: 'Climb to the upper deck.' },
-  remove: { name: 'Dismantle', cost: {}, desc: 'Remove a piece and recover half its cost.' }
+  foundation: { name: 'Foundation', cost: { plank: 2, plastic: 2 }, desc: 'Expands your raft.', score: 10 },
+  floor: { name: 'Floor', cost: { plank: 2 }, desc: 'Look up to build the storey above, look down to extend yours. Rests on pillars or walls.', score: 14 },
+  wall: { name: 'Wall', cost: { plank: 2 }, desc: 'Shelter from wind and spray. Holds up the floor above.', score: 6 },
+  window: { name: 'Window', cost: { plank: 2, glass: 1 }, desc: 'A wall with a glazed window. Holds up the floor above.', score: 9 },
+  door: { name: 'Doorway', cost: { plank: 3 }, desc: 'A wall you can walk through.', score: 8 },
+  railing: { name: 'Railing', cost: { plank: 1, rope: 1 }, desc: 'Keeps you from slipping overboard.', score: 3 },
+  pillar: { name: 'Pillar', cost: { plank: 2 }, desc: 'Holds up the floor above. Works on every storey.', score: 5 },
+  stairs: { name: 'Stairs', cost: { plank: 5 }, desc: 'Climb to the next storey.', score: 18 },
+  roof: { name: 'Roof', cost: { leaf: 3, plank: 1 }, desc: 'A thatch roof over walls or pillars.', score: 10 },
+  remove: { name: 'Dismantle', cost: {}, desc: 'Remove a piece and recover half its cost.', score: 0 }
 };
-export const PIECE_ORDER = ['foundation', 'wall', 'railing', 'pillar', 'floor', 'stairs', 'remove'];
+export const PIECE_ORDER = ['foundation', 'floor', 'wall', 'window', 'door', 'railing', 'pillar', 'stairs', 'roof', 'remove'];
 
 // ---- recipes ----
 // unlock: 'start' | 'discover' (all ingredients discovered) | 'bp' (blueprint)

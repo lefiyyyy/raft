@@ -35,9 +35,9 @@ K = float(os.environ.get('FX', '1.0'))
 for name, kind in cuts.items():
     if name not in S: continue
     g = S[name]['start']
-    if kind == 'flash': fl(g, 0.85, frames=(1.0, 0.35, 0.1)); impulse(punch, g, 0.09, 0.7, 8); impulse(ca, g, 9, 0.65, 7)
+    if kind == 'flash': fl(g, 0.8, frames=(1.0, 0.3)); impulse(punch, g, 0.09, 0.7, 8); impulse(ca, g, 9, 0.65, 7)
     elif kind == 'bigflash': fl(g - 1, 0.5); fl(g, 1.0, frames=(1.0, 0.5, 0.18)); impulse(punch, g, 0.12, 0.72, 10); impulse(ca, g, 12, 0.7, 8)
-    elif kind == 'goldflash': fl(g, 0.8, (255, 214, 140)); impulse(punch, g, 0.08, 0.7, 8)
+    elif kind == 'goldflash': fl(g, 0.6, (255, 214, 140), (1.0, 0.3)); impulse(punch, g, 0.08, 0.7, 8)
     elif kind == 'punch': impulse(punch, g, 0.1, 0.68, 8); impulse(ca, g, 6, 0.6, 5)
     elif kind == 'whip':
         for k, a in [(-2, 0.45), (-1, 1.0), (0, 1.0), (1, 0.45)]:
@@ -53,9 +53,9 @@ for e in events:
     elif n == 'crit': impulse(shake, g, 18, 0.74, 10); impulse(ca, g, 12, 0.7, 8); impulse(punch, g, 0.08, 0.7, 7); fl(g, 0.3, (255, 120, 80), (1.0, 0.3))
     elif n == 'hit': impulse(shake, g, 10, 0.72, 8); impulse(punch, g, 0.05, 0.7, 6)
     elif n == 'kill': impulse(shake, g, 20, 0.85, 16); fl(g, 0.5); impulse(ca, g, 14, 0.8, 12)
-    elif n == 'levelup': fl(g, 0.55, (255, 214, 140)); impulse(punch, g, 0.1, 0.75, 10)
+    elif n == 'levelup': fl(g, 0.32, (255, 214, 140), (1.0, 0.3)); impulse(punch, g, 0.1, 0.75, 10)
     elif n == 'loot': impulse(punch, g, 0.06, 0.72, 7)
-    elif n == 'swap': fl(g, 0.55, (255, 240, 220), (1.0, 0.25)); impulse(punch, g, 0.05, 0.6, 5)
+    elif n == 'swap': fl(g, 0.42, (255, 240, 220), (1.0, 0.15)); impulse(punch, g, 0.06, 0.6, 5)
     elif n == 'bolt': impulse(ca, g, 10, 0.7, 6); impulse(shake, g, 10, 0.7, 8)
     elif n == 'lunge': impulse(shake, g + 4, 22, 0.88, 18); impulse(ca, g + 4, 16, 0.8, 14); impulse(glitch, g + 9, 0.8, 0.6, 3)
 

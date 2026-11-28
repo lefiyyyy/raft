@@ -2,7 +2,7 @@
 // the UI icons always match the 3D world.
 import * as THREE from 'three';
 import { ITEMS } from '../game/items.js';
-import { itemModel, foundationParts, floorParts, wallParts, railingParts, pillarGeo, stairsGeo } from '../game/models.js';
+import { itemModel, foundationParts, floorParts, wallParts, railingParts, pillarGeo, stairsGeo, windowParts, doorParts, roofGeo } from '../game/models.js';
 import { MAT } from '../core/assets.js';
 import { U } from '../core/shared.js';
 
@@ -62,6 +62,9 @@ export function buildIcons(renderer) {
   shoot(mk([[rp.wood, MAT.wood], [rp.rope, MAT.rope]]), 'piece_railing', 0.5, 0.35);
   shoot(mk([[pillarGeo(), MAT.log]]), 'piece_pillar', 0.5, 0.3);
   shoot(mk([[stairsGeo(), MAT.planks]]), 'piece_stairs', 0.9, 0.4);
+  { const w = windowParts(); shoot(mk([[w.planks, MAT.planks], [w.frame, MAT.woodDark], [w.glass, MAT.glass]]), 'piece_window', 0.5, 0.3); }
+  { const w = doorParts(); shoot(mk([[w.planks, MAT.planks], [w.frame, MAT.woodDark]]), 'piece_door', 0.5, 0.3); }
+  { const r = roofGeo(); shoot(mk([[r.thatch, MAT.thatch], [r.cap, MAT.woodDark]]), 'piece_roof', 0.6, 0.5); }
   // dismantle icon: a hammer
   shoot(itemModel('hammer'), 'piece_remove', 0.8, 0.5);
 

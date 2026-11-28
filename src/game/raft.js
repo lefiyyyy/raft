@@ -6,13 +6,18 @@ import { ocean } from '../world/ocean.js';
 import { particles } from '../world/particles.js';
 import { audio } from '../core/audio.js';
 import { MAT } from '../core/assets.js';
-import { foundationParts, floorParts, wallParts, railingParts, pillarGeo, stairsGeo, stationModel } from './models.js';
+import { foundationParts, floorParts, wallParts, railingParts, pillarGeo, stairsGeo, stationModel, windowParts, doorParts, roofGeo } from './models.js';
 import { ITEMS } from './items.js';
 import { clamp, rand } from '../core/util.js';
 
 const T = C.TILE;
 const MAXI = 600;
 const ck = (x, z) => x + ',' + z;
+// multi-storey: floors / pillars / stairs / roofs are keyed by level as well
+export const MAX_LVL = 4;
+const lk = (l, x, z) => l + ':' + x + ',' + z;
+export const lvlY = (l) => C.DECK + l * C.FLOOR_H;
+const SOLID = { wall: 1, window: 1, door: 1 };
 export const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // 0:+x 1:+z 2:-x 3:-z
 
 // normalise an edge to side 0 or 1
@@ -29,7 +34,7 @@ function inst(geo, mat, cast = true) {
 }
 
 export const raft = {
-  cells: new Map(), floors: new Map(), edges: new Map(), pillars: new Map(), stairs: new Map(),
+  cells: new Map(), floors: new Map(), edges: new Map(), pillars: new Map(), stairs: new Map(), roofs: new Map(),
   stations: [], occ: new Map(),
   group: new THREE.Group(),
   vy: 0, pitchV: 0, rollV: 0, center: new THREE.Vector2(),
@@ -54,6 +59,9 @@ export const raft = {
     this.inst.railWood = inst(rp.wood, MAT.wood); this.inst.railRope = inst(rp.rope, MAT.rope, false);
     this.inst.pillar = inst(pillarGeo(), MAT.log);
     this.inst.stairs = inst(stairsGeo(), MAT.planks);
+    const wn = windowParts(); this.inst.winPlank = inst(wn.planks, MAT.planks); this.inst.winFrame = inst(wn.frame, MAT.woodDark); this.inst.winGlass = inst(wn.glass, MAT.glass, false);
+    const dp = doorParts(); this.inst.doorPlank = inst(dp.planks, MAT.planks); this.inst.doorFrame = inst(dp.frame, MAT.woodDark);
+    const rf = roofGeo(); this.inst.roof = inst(rf.thatch, MAT.thatch); this.inst.roofCap = inst(rf.cap, MAT.woodDark);
     for (const k in this.inst) {
       this.group.add(this.inst[k]);
       if (k.startsWith('deck')) { this.inst[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXI * 3).fill(1), 3); }
@@ -62,7 +70,7 @@ export const raft = {
 
   reset() {
     for (const s of this.stations) this.group.remove(s.obj);
-    this.cells.clear(); this.floors.clear(); this.edges.clear(); this.pillars.clear(); this.stairs.clear();
+    this.cells.clear(); this.floors.clear(); this.edges.clear(); this.pillars.clear(); this.stairs.clear(); this.roofs.clear();
     this.stations = []; this.occ.clear();
   },
 
@@ -97,18 +105,22 @@ export const raft = {
       put('deck' + c.v, m, col); put('float' + c.v, m); put('beams', m); put('ropes', m);
       sx += c.x; sz += c.z;
     }
-    for (const f of this.floors.values()) { p.set(f.x * T, C.DECK + C.FLOOR_H, f.z * T); q.identity(); m.compose(p, q, s); put('floorDeck', m); put('floorBeam', m); }
+    for (const f of this.floors.values()) { p.set(f.x * T, lvlY(f.lvl), f.z * T); q.identity(); m.compose(p, q, s); put('floorDeck', m); put('floorBeam', m); }
+    for (const r of this.roofs.values()) { p.set(r.x * T, lvlY(r.lvl), r.z * T); q.identity(); m.compose(p, q, s); put('roof', m); put('roofCap', m); }
     for (const [k, e] of this.edges) {
       if (e.type === 'net') continue;
       const ed = parseEdge(k);
-      const y = ed.lvl === 0 ? C.DECK : C.DECK + C.FLOOR_H;
+      const y = lvlY(ed.lvl);
       if (ed.side === 0) { p.set((ed.x + 0.5) * T, y, ed.z * T); q.setFromAxisAngle(up, Math.PI / 2); }
       else { p.set(ed.x * T, y, (ed.z + 0.5) * T); q.identity(); }
       m.compose(p, q, s);
-      if (e.type === 'wall') { put('wallPlank', m); put('wallFrame', m); } else { put('railWood', m); put('railRope', m); }
+      if (e.type === 'wall') { put('wallPlank', m); put('wallFrame', m); }
+      else if (e.type === 'window') { put('winPlank', m); put('winFrame', m); put('winGlass', m); }
+      else if (e.type === 'door') { put('doorPlank', m); put('doorFrame', m); }
+      else { put('railWood', m); put('railRope', m); }
     }
-    for (const pl of this.pillars.values()) { p.set((pl.i - 0.5) * T, C.DECK, (pl.j - 0.5) * T); q.identity(); m.compose(p, q, s); put('pillar', m); }
-    for (const st of this.stairs.values()) { p.set(st.x * T, C.DECK, st.z * T); q.setFromAxisAngle(up, -st.rot * Math.PI / 2); m.compose(p, q, s); put('stairs', m); }
+    for (const pl of this.pillars.values()) { p.set((pl.i - 0.5) * T, lvlY(pl.lvl), (pl.j - 0.5) * T); q.identity(); m.compose(p, q, s); put('pillar', m); }
+    for (const st of this.stairs.values()) { p.set(st.x * T, lvlY(st.lvl), st.z * T); q.setFromAxisAngle(up, -st.rot * Math.PI / 2); m.compose(p, q, s); put('stairs', m); }
     for (const k in this.inst) {
       const im = this.inst[k]; im.count = cnt[k] || 0; im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -175,28 +187,28 @@ export const raft = {
       void ex;
     }
     if (onCell && feetY > C.DECK - 0.6) best = C.DECK;
-    const st = this.stairs.get(ck(cx, cz));
-    if (st) {
-      const d = SIDES[(st.rot + 3) % 4]; // ascend direction (towards -z at rot 0)
-      const t = clamp(0.5 + (fx * d[0] + fz * d[1]), 0, 1);
-      const h = C.DECK + t * C.FLOOR_H;
-      if (feetY > h - 0.55) best = Math.max(best, h);
-    }
-    const f = this.floors.get(ck(cx, cz));
-    const fy = C.DECK + C.FLOOR_H;
-    if (f && feetY > fy - 0.4) best = Math.max(best, fy);
-    if (!f && feetY > fy - 0.4) {
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = cx + dx, nz = cz + dz;
-        if (this.floors.has(ck(nx, nz)) && Math.abs(lx - nx * T) < T / 2 + radius * 0.6 && Math.abs(lz - nz * T) < T / 2 + radius * 0.6) best = Math.max(best, fy);
+    const near = (has, l) => { for (const [dx, dz] of SIDES) { const nx = cx + dx, nz = cz + dz; if (has(l, nx, nz) && Math.abs(lx - nx * T) < T / 2 + radius * 0.6 && Math.abs(lz - nz * T) < T / 2 + radius * 0.6) return true; } return false; };
+    const fl = (l, x, z) => this.floors.has(lk(l, x, z));
+    for (let l = 0; l <= MAX_LVL; l++) {
+      const st = this.stairs.get(lk(l, cx, cz));
+      if (st) {
+        const d = SIDES[(st.rot + 3) % 4]; // ascend direction (towards -z at rot 0)
+        const t = clamp(0.5 + (fx * d[0] + fz * d[1]), 0, 1);
+        const h = lvlY(l) + t * C.FLOOR_H;
+        if (feetY > h - 0.55) best = Math.max(best, h);
       }
+      if (l === 0) continue;
+      const fy = lvlY(l);
+      if (feetY > fy - 0.4 && (fl(l, cx, cz) || near(fl, l))) best = Math.max(best, fy);
     }
     return best === -Infinity ? null : best;
   },
-  // ceiling above level 0 (underside of floors)
+  // underside of the nearest floor above the player
   ceilingAt(lx, lz, feetY) {
-    const f = this.floors.get(ck(Math.round(lx / T), Math.round(lz / T)));
-    if (f && feetY < C.DECK + C.FLOOR_H - 1) return C.DECK + C.FLOOR_H - 0.2;
+    const cx = Math.round(lx / T), cz = Math.round(lz / T);
+    for (let l = 1; l <= MAX_LVL; l++) {
+      if (this.floors.has(lk(l, cx, cz)) && feetY < lvlY(l) - 1) return lvlY(l) - 0.2;
+    }
     return Infinity;
   },
 
@@ -206,7 +218,7 @@ export const raft = {
     for (const [k, e] of this.edges) {
       if (e.type === 'net') continue;
       const ed = parseEdge(k);
-      const y0 = ed.lvl === 0 ? C.DECK : C.DECK + C.FLOOR_H; const y1 = y0 + (e.type === 'wall' ? 2.35 : 1.0);
+      const y0 = lvlY(ed.lvl); const y1 = y0 + (SOLID[e.type] ? 2.35 : 1.0);
       if (feetY > y1 - 0.05 || feetY + height < y0) continue;
       let ax, az, bx, bz;
       if (ed.side === 0) { ax = bx = (ed.x + 0.5) * T; az = (ed.z - 0.5) * T; bz = (ed.z + 0.5) * T; }
@@ -214,7 +226,8 @@ export const raft = {
       if (!near((ax + bx) / 2, (az + bz) / 2)) continue;
       // closest point on segment
       const sx = bx - ax, sz = bz - az; const L2 = sx * sx + sz * sz;
-      const t = clamp(((pos.x - ax) * sx + (pos.z - az) * sz) / L2, 0, 1);
+      let t = clamp(((pos.x - ax) * sx + (pos.z - az) * sz) / L2, 0, 1);
+      if (e.type === 'door' && t > 0.27 && t < 0.73) { if (feetY + height < y0 + 2.0) continue; } // walk through the doorway
       const qx = ax + sx * t, qz = az + sz * t;
       const dx = pos.x - qx, dz = pos.z - qz; const d = Math.hypot(dx, dz);
       const rr = r + 0.06;
@@ -233,7 +246,7 @@ export const raft = {
     }
     // pillars
     for (const pl of this.pillars.values()) {
-      if (feetY > C.DECK + C.FLOOR_H - 0.3) continue;
+      if (feetY > lvlY(pl.lvl + 1) - 0.3 || feetY + height < lvlY(pl.lvl)) continue;
       const px = (pl.i - 0.5) * T, pz = (pl.j - 0.5) * T;
       const dx = pos.x - px, dz = pos.z - pz, d = Math.hypot(dx, dz), rr = r + 0.1;
       if (d < rr && d > 1e-5) { pos.x = px + (dx / d) * rr; pos.z = pz + (dz / d) * rr; }
@@ -286,27 +299,11 @@ export const raft = {
       if (s.lvl === 0 && s.cells.some((cc) => cc === key)) this.removeStation(s, true);
       if (s.edge && ck(s.edge.x, s.edge.z) === key) this.removeStation(s, true);
     }
-    this.stairs.delete(key);
-    // edges without support
-    for (const k of [...this.edges.keys()]) { const e = parseEdge(k); if (e.lvl === 0 && !this.edgeSupported(e)) this.edges.delete(k); }
-    for (const [k, pl] of [...this.pillars]) if (!this.cornerHasCell(pl.i, pl.j)) this.pillars.delete(k);
-    for (const [k, f] of [...this.floors]) if (!this.floorSupported(f.x, f.z)) this.floors.delete(k);
+    this.stairs.delete(lk(0, c.x, c.z));
+    this.validate();
     G.bus.emit('cell:destroyed', c, wp);
     this.rebuild();
   },
-  edgeSupported(e) {
-    const a = [e.x, e.z], b = e.side === 0 ? [e.x + 1, e.z] : [e.x, e.z + 1];
-    const has = e.lvl === 0 ? (x, z) => this.cells.has(ck(x, z)) : (x, z) => this.floors.has(ck(x, z));
-    return has(a[0], a[1]) || has(b[0], b[1]);
-  },
-  cornerHasCell(i, j) { return this.cells.has(ck(i, j)) || this.cells.has(ck(i - 1, j)) || this.cells.has(ck(i, j - 1)) || this.cells.has(ck(i - 1, j - 1)); },
-  cellHasPillarCorner(x, z) { for (const [i, j] of [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]]) if (this.pillars.has(i + ',' + j)) return true; return false; },
-  floorSupported(x, z) {
-    if (this.cellHasPillarCorner(x, z)) return true;
-    for (const [dx, dz] of SIDES) if (this.floors.has(ck(x + dx, z + dz)) && this.cellHasPillarCorner(x + dx, z + dz)) return true;
-    return false;
-  },
-
   // ---------- stations ----------
   // footprint cells in sub-grid units (0.5 m)
   stationCells(id, sx, sz, rot) {
@@ -319,9 +316,8 @@ export const raft = {
   // sub-cell s (0.5 m) has its centre at s/3 tiles; it belongs to cell round(s/3)
   subCenter(sx, sz, w, h) { return [((sx + (w - 1) / 2) / 3) * T, ((sz + (h - 1) / 2) / 3) * T]; },
   subFloorOK(lvl, sx, sz) {
-    const key = ck(Math.round(sx / 3), Math.round(sz / 3));
-    if (lvl === 0) return this.cells.has(key) && !this.stairs.has(key);
-    return this.floors.has(key);
+    const x = Math.round(sx / 3), z = Math.round(sz / 3);
+    return this.hasFloor(lvl, x, z) && !this.stairs.has(lk(lvl, x, z));
   },
   canPlaceStation(id, lvl, sx, sz, rot) {
     const { out } = this.stationCells(id, sx, sz, rot);
@@ -335,7 +331,7 @@ export const raft = {
     const { out, w, h } = this.stationCells(id, sx, sz, rot);
     const obj = stationModel(id);
     const [x, z] = this.subCenter(sx, sz, w, h);
-    const y = lvl === 0 ? C.DECK : C.DECK + C.FLOOR_H;
+    const y = lvlY(lvl);
     obj.position.set(x, y, z); obj.rotation.y = -rot * Math.PI / 2;
     obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.group.add(obj);
@@ -370,25 +366,88 @@ export const raft = {
     if (s.edge) this.edges.delete(edgeKey(0, s.edge.x, s.edge.z, s.edge.side));
     G.bus.emit('station:removed', s, destroyed);
   },
+  edgeSupported(e) {
+    const a = [e.x, e.z], b = e.side === 0 ? [e.x + 1, e.z] : [e.x, e.z + 1];
+    return this.hasFloor(e.lvl, a[0], a[1]) || this.hasFloor(e.lvl, b[0], b[1]);
+  },
+  hasFloor(l, x, z) { return l === 0 ? this.cells.has(ck(x, z)) : this.floors.has(lk(l, x, z)); },
+  // a pillar on level l may stand on any corner touching that level's floor
+  cornerHasCell(i, j, l = 0) { return this.hasFloor(l, i, j) || this.hasFloor(l, i - 1, j) || this.hasFloor(l, i, j - 1) || this.hasFloor(l, i - 1, j - 1); },
+  cellHasPillarCorner(x, z, l = 0) { for (const [i, j] of [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]]) if (this.pillars.has(lk(l, i, j))) return true; return false; },
+  // a floor on level l rests on pillars or walls of level l-1 (or reaches 2 cells out from such a floor)
+  directSupport(l, x, z) {
+    if (this.cellHasPillarCorner(x, z, l - 1)) return true;
+    for (let sd = 0; sd < 4; sd++) { const e = this.edges.get(edgeKey(l - 1, x, z, sd)); if (e && SOLID[e.type]) return true; }
+    return false;
+  },
+  floorSupported(x, z, l = 1, extra = null) {
+    if (l < 1 || l > MAX_LVL) return false;
+    if (this.directSupport(l, x, z)) return true;
+    const has = (a, b) => this.floors.has(lk(l, a, b)) || (extra && extra === ck(a, b));
+    // breadth-first within two cells over existing floors of the same level
+    let frontier = [[x, z]]; const seen = new Set([ck(x, z)]);
+    for (let step = 0; step < 2; step++) {
+      const next = [];
+      for (const [a, b] of frontier) for (const [dx, dz] of SIDES) {
+        const na = a + dx, nb = b + dz, kk = ck(na, nb);
+        if (seen.has(kk) || !has(na, nb)) continue; seen.add(kk);
+        if (this.directSupport(l, na, nb)) return true;
+        next.push([na, nb]);
+      }
+      frontier = next;
+    }
+    return false;
+  },
+  roofSupported(x, z, l) { return l >= 1 && !this.floors.has(lk(l, x, z)) && (this.directSupport(l, x, z) || this.floorSupported(x, z, l)); },
+  // remove anything that lost its support, bottom level first
+  validate() {
+    let changed = true, guard = 0;
+    while (changed && guard++ < 12) {
+      changed = false;
+      for (const [k, pl] of [...this.pillars]) if (!this.cornerHasCell(pl.i, pl.j, pl.lvl)) { this.pillars.delete(k); changed = true; }
+      for (const [k, st] of [...this.stairs]) if (!this.hasFloor(st.lvl, st.x, st.z)) { this.stairs.delete(k); changed = true; }
+      for (let l = 1; l <= MAX_LVL; l++) {
+        const lvlFloors = [...this.floors.values()].filter((f) => f.lvl === l);
+        const ok = new Set(lvlFloors.filter((f) => this.directSupport(l, f.x, f.z)).map((f) => ck(f.x, f.z)));
+        let frontier = [...ok].map((q) => q.split(',').map(Number));
+        for (let step = 0; step < 2; step++) {
+          const next = [];
+          for (const [a, b] of frontier) for (const [dx, dz] of SIDES) { const kk = ck(a + dx, b + dz); if (!ok.has(kk) && this.floors.has(lk(l, a + dx, b + dz))) { ok.add(kk); next.push([a + dx, b + dz]); } }
+          frontier = next;
+        }
+        for (const f of lvlFloors) if (!ok.has(ck(f.x, f.z))) { this.floors.delete(lk(l, f.x, f.z)); changed = true; }
+      }
+      for (const [k, r] of [...this.roofs]) if (!(this.directSupport(r.lvl, r.x, r.z) || this.floorSupported(r.x, r.z, r.lvl))) { this.roofs.delete(k); changed = true; }
+      for (const k of [...this.edges.keys()]) { const e = parseEdge(k); const ed = this.edges.get(k); if (ed.type === 'net') continue; if (!this.edgeSupported(e)) { this.edges.delete(k); changed = true; } }
+      for (const s of this.stations.slice()) {
+        if (s.edge) continue;
+        if (s.lvl > 0 && s.cells.some((cc) => { const [a, b] = cc.split(',').map(Number); return !this.floors.has(lk(s.lvl, a, b)); })) { this.removeStation(s, true); changed = true; }
+      }
+    }
+  },
+  topLevel() { let m = 0; for (const f of this.floors.values()) m = Math.max(m, f.lvl); return m; },
   stationWorldPos(s, out = new THREE.Vector3()) { return this.toWorld(out.copy(s.obj.position)); },
 
   serialize() {
     return {
       c: [...this.cells.values()].map((c) => [c.x, c.z, Math.round(c.hp), c.v]),
-      f: [...this.floors.values()].map((f) => [f.x, f.z]),
+      f: [...this.floors.values()].map((f) => [f.x, f.z, f.lvl]),
       e: [...this.edges].filter(([, e]) => e.type !== 'net').map(([k, e]) => [k, e.type]),
-      p: [...this.pillars.values()].map((p) => [p.i, p.j]),
-      s: [...this.stairs.values()].map((s) => [s.x, s.z, s.rot]),
+      p: [...this.pillars.values()].map((p) => [p.i, p.j, p.lvl]),
+      s: [...this.stairs.values()].map((s) => [s.x, s.z, s.rot, s.lvl]),
+      r: [...this.roofs.values()].map((r) => [r.x, r.z, r.lvl]),
       st: this.stations.map((s) => s.edge ? { id: 'net', e: [s.edge.x, s.edge.z, s.edge.side], d: s.data } : { id: s.id, l: s.lvl, x: s.sx, z: s.sz, r: s.rot, d: s.data })
     };
   },
   load(d) {
     this.reset();
     for (const [x, z, hp, v] of d.c) this.cells.set(ck(x, z), { x, z, hp, v: v || 0 });
-    for (const [x, z] of d.f || []) this.floors.set(ck(x, z), { x, z });
+    // older saves had a single upper floor (level 1) and level-0 pillars / stairs
+    for (const [x, z, l = 1] of d.f || []) this.floors.set(lk(l, x, z), { x, z, lvl: l });
     for (const [k, type] of d.e || []) this.edges.set(k, { type });
-    for (const [i, j] of d.p || []) this.pillars.set(i + ',' + j, { i, j });
-    for (const [x, z, rot] of d.s || []) this.stairs.set(ck(x, z), { x, z, rot });
+    for (const [i, j, l = 0] of d.p || []) this.pillars.set(lk(l, i, j), { i, j, lvl: l });
+    for (const [x, z, rot, l = 0] of d.s || []) this.stairs.set(lk(l, x, z), { x, z, rot, lvl: l });
+    for (const [x, z, l] of d.r || []) this.roofs.set(lk(l, x, z), { x, z, lvl: l });
     for (const s of d.st || []) {
       if (!ITEMS[s.id]) continue;
       if (s.id === 'net' && s.e) this.addNet(s.e[0], s.e[1], s.e[2], s.d);
@@ -399,4 +458,4 @@ export const raft = {
 };
 
 export const U_RAFT = { value: 0 };
-export { ck, T as TILE_SIZE };
+export { ck, lk, T as TILE_SIZE };

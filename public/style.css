@@ -743,3 +743,19 @@ html, body {
   html:not(.touch-ui) .level { bottom: 11.6rem; }
   html:not(.touch-ui) .heldname { bottom: 6.4rem; left: auto; right: 1.4rem; transform: none; }
 }
+
+/* ======================= BUILDING ======================= */
+.ft.build { color: #ffe3a1; font-size: 1.35rem; text-shadow: 0 2px 6px rgba(0,0,0,.7), 0 0 10px rgba(255,200,90,.45); }
+.basechip { position: absolute; left: 50%; top: 4.9rem; transform: translateX(-50%); min-width: 15rem; padding: .45rem .8rem .5rem; border-radius: 12px;
+  background: linear-gradient(160deg, rgba(60,44,14,0.78), rgba(10,14,16,0.8)); border: 1px solid rgba(225,179,92,0.55); text-align: center; }
+.basechip .bt { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.basechip .bn { font-family: 'Barlow Condensed'; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brass); font-size: 1.05rem; }
+.basechip .bs { font-family: 'Barlow Condensed'; font-weight: 700; color: #fff; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.basechip .bb { height: 5px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: .3rem; }
+.basechip .bb i { display: block; height: 100%; background: linear-gradient(90deg, #b9852f, #ffd36a); transition: width .35s; }
+.basechip .bx { font-size: .78rem; color: var(--muted); margin-top: .2rem; letter-spacing: .04em; }
+.lvburst.base .lvn { font-size: 3rem; }
+.lvburst.base .lvp { color: var(--brass); letter-spacing: .3em; font-size: 1.05rem; }
+.touch-ui .basechip { top: calc(var(--top) + 4.2rem); min-width: 12rem; padding: .3rem .6rem .35rem; }
+.touch-ui .basechip .bn { font-size: .9rem; } .touch-ui .basechip .bs { font-size: .8rem; }
+.touch-ui.portrait .basechip { top: calc(var(--top) + var(--mb) * 3 + var(--g) * 3 + 4.6rem); }

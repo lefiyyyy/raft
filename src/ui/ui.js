@@ -7,7 +7,7 @@ import { audio } from '../core/audio.js';
 import { inv, HOTBAR, TOTAL, newSlot, recipeUnlocked } from '../game/inventory.js';
 import { ITEMS, RECIPES, TABS, PIECES, PIECE_ORDER } from '../game/items.js';
 import { ICON } from './icons.js';
-import { QUESTS, ACHIEVEMENTS, progress } from '../game/progress.js';
+import { QUESTS, ACHIEVEMENTS, progress, BASE_TIERS, baseScore, baseTier } from '../game/progress.js';
 import { env } from '../world/env.js';
 import { shark } from '../game/shark.js';
 import { islands } from '../world/islands.js';
@@ -103,6 +103,7 @@ export const ui = {
       <div class="level"><span class="lv">RANK 1</span><div class="bar"><i></i></div></div>
       <div class="heldname"></div>
       <div id="buildPrompt" class="hidden"></div>
+      <div class="basechip hidden"><div class="bt"><span class="bn"></span><span class="bs"></span></div><div class="bb"><i></i></div><div class="bx"></div></div>
       <div class="hotbar"></div>
       <div class="compass"><div class="strip"></div><div class="center"></div></div>
       <div class="hunt"><svg viewBox="0 0 52 30"><path class="lid" d="M2 15 Q26 -2 50 15 Q26 32 2 15Z" fill="rgba(4,16,20,0.75)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/><ellipse class="iris" cx="26" cy="15" rx="7" ry="7" fill="#9fbab5"/><ellipse class="pupil" cx="26" cy="15" rx="2" ry="6" fill="#071114"/></svg><span class="lbl">CALM</span></div>
@@ -281,6 +282,15 @@ export const ui = {
     const NAMES = { lucky: 'Lucky Hook', repel: 'Shark Repellent', xp: "Sailor's Charm" };
     const chips = Object.keys(bt).filter((k) => bt[k] > 0).map((k) => `<span class="bchip b-${k}">${NAMES[k]} <b>${fmtTime(bt[k])}</b></span>`).join('');
     const bc = this.hud.querySelector('.boostchips'); if (bc.innerHTML !== chips) bc.innerHTML = chips;
+    const bc2 = $('.basechip', this.hud); const hd = inv.heldDef(); const building = !!(hd && hd.tool === 'hammer') && G.started;
+    bc2.classList.toggle('hidden', !building);
+    if (building) {
+      const sc = baseScore(), t = baseTier(sc), nx = BASE_TIERS[t + 1];
+      $('.bn', bc2).textContent = BASE_TIERS[t][1];
+      $('.bs', bc2).textContent = sc.toLocaleString('en-US') + (nx ? ' / ' + nx[0].toLocaleString('en-US') : '');
+      $('.bb i', bc2).style.width = (nx ? clamp((sc - BASE_TIERS[t][0]) / (nx[0] - BASE_TIERS[t][0]), 0, 1) * 100 : 100) + '%';
+      $('.bx', bc2).textContent = nx ? 'Next: ' + nx[1] : 'Maximum rating';
+    }
     const fps = $('.fps', this.hud); fps.classList.toggle('hidden', !G.settings.showFps); if (G.settings.showFps) fps.textContent = Math.round(G.fps) + ' fps · ' + G.quality;
     this.hud.classList.toggle('off', !G.started || this.screen === 'title' || this.screen === 'ending');
     if (G.isTouch && this.touch) this.touch.setVisible(G.started && !G.menuOpen);
@@ -486,6 +496,7 @@ export const ui = {
     const o = this.overlay; o.classList.add('dim');
     const rows = [['forward', 'Move forward'], ['back', 'Move back'], ['left', 'Strafe left'], ['right', 'Strafe right'], ['jump', 'Jump / swim up / climb'], ['dive', 'Dive down'], ['sprint', 'Sprint'], ['interact', 'Interact / hold to gather'], ['use', 'Use item (hold to charge)'], ['alt', 'Build menu (hammer) / zoom'], ['rotate', 'Rotate / secondary action'], ['inventory', 'Inventory & crafting'], ['journal', 'Journal'], ['drop', 'Drop held item'], ['pause', 'Pause']];
     o.innerHTML = `<div class="panel modal"><h2>Controls</h2><div class="controls-grid">${rows.map(([a, t]) => `<div>${kb(a)}${t}</div>`).join('')}<div><span class="kbd">1-0</span>Select hotbar slot</div><div><span class="kbd">WHEEL</span>Cycle hotbar</div></div>
+      <div class="hint-line">Building: hold the hammer and pick a piece with ${kb('alt')}. Look up to build the floor or roof of the next storey, look down to extend the one you stand on. Hold ${kb('use')} and sweep to build fast. Floors rest on pillars or walls below; stairs lead to the next storey (up to five).</div>
       <div class="hint-line">Throw the hook at debris, then hold to reel it in. Strike the shark with a spear when it bites your raft. Keep your hunger and thirst up — boil seawater in a purifier.</div>
       <div class="actions"><button class="btn primary" data-a="back">Back</button></div></div>`;
     o.onclick = (e) => { if (e.target.closest('[data-a]')) { audio.ui('click', 0.5); this.open(back || 'pause'); } };
@@ -719,7 +730,7 @@ export const ui = {
       const cost = Object.keys(c).map((k) => c[k] + ' ' + ITEMS[k].name).join(', ') || 'Refund 50%';
       h += `<div class="it${G.state.buildPiece === p ? ' on' : ''}" data-p="${p}" style="left:calc(50% + ${Math.cos(a) * R}em);top:calc(50% + ${Math.sin(a) * R}em);${ok ? '' : 'opacity:.55'}"><img src="${icon('piece_' + p)}"><span>${esc(PIECES[p].name)}</span><small>${esc(cost)}</small></div>`;
     });
-    h += `<div class="mid"><div class="nm">Build</div><div class="ds">${G.isTouch ? 'Pick a piece. ROTATE turns stairs and stations.' : 'Pick a piece. ' + kb('rotate') + 'rotates stairs and stations.'}</div></div></div>`;
+    h += `<div class="mid"><div class="nm">Build</div><div class="ds">Floors &amp; roofs: look up to build the storey above. Hold ${G.isTouch ? 'BUILD' : kb('use')}and sweep to build fast.</div></div></div>`;
     o.innerHTML = h;
     o.onclick = (e) => {
       const it = e.target.closest('[data-p]');

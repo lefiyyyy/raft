@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, C } from '../core/ctx.js';
 import { inv } from './inventory.js';
-import { ITEMS, loot, BLUEPRINTS, RECIPES } from './items.js';
+import { ITEMS, loot, BLUEPRINTS, RECIPES, PIECES } from './items.js';
 import { raft } from './raft.js';
 import { shark } from './shark.js';
 import { debris } from '../world/debris.js';
@@ -55,6 +55,10 @@ export const ACHIEVEMENTS = [
   { id: 'shipwright', name: 'Shipwright', desc: 'Grow your raft to 12 foundations', check: () => raft.cells.size >= 12 },
   { id: 'flotilla', name: 'A Floating Town', desc: 'Grow your raft to 36 foundations', check: () => raft.cells.size >= 36 },
   { id: 'two_story', name: 'Room With a View', desc: 'Build an upper floor', check: () => raft.floors.size >= 1 },
+  { id: 'tower', name: 'Crow\'s Nest', desc: 'Build a third storey', check: () => raft.topLevel() >= 2 },
+  { id: 'skyline', name: 'Skyline', desc: 'Build all the way to the fifth storey', check: () => raft.topLevel() >= 4 },
+  { id: 'fort', name: 'Stilt Fort', desc: 'Reach the Stilt Fort base rating', check: () => (G.state.baseTier || 0) >= 4 },
+  { id: 'citadel', name: 'Sea Citadel', desc: 'Reach the Sea Citadel base rating', check: () => (G.state.baseTier || 0) >= 6 },
   { id: 'angler', name: 'Angler', desc: 'Catch 10 fish', check: () => n('fish') >= 10 },
   { id: 'glimmer', name: 'Glimmer in the Dark', desc: 'Catch a Glimmerfish', check: () => n('caught_glimmer') >= 1 },
   { id: 'chef', name: 'Galley Chef', desc: 'Cook 15 meals', check: () => n('cooked') >= 15 },
@@ -87,6 +91,17 @@ const NOTES = [
   'Light the beacon and every raft for a hundred miles will see it. That was the plan. That was always the plan.'
 ];
 
+// Base rating: every piece adds to it, height counts extra. Tiers pay out once.
+export const BASE_TIERS = [[0, 'Driftwood Raft'], [160, 'Raft Camp'], [420, 'Floating Hut'], [850, 'Sea House'], [1500, 'Stilt Fort'], [2500, 'Floating Town'], [3900, 'Sea Citadel'], [5800, 'Leviathan Keep'], [8500, 'Legend of the Deep']];
+export function baseScore() {
+  let sc = raft.cells.size * PIECES.foundation.score + raft.floors.size * PIECES.floor.score + raft.pillars.size * PIECES.pillar.score + raft.stairs.size * PIECES.stairs.score + raft.roofs.size * PIECES.roof.score;
+  for (const e of raft.edges.values()) sc += e.type === 'net' ? 6 : (PIECES[e.type] ? PIECES[e.type].score : 0);
+  sc += raft.stations.length * 20;
+  const top = raft.topLevel(); sc += top * 140 + (top >= 3 ? 200 : 0);
+  return sc;
+}
+export function baseTier(sc) { let t = 0; for (let i = 0; i < BASE_TIERS.length; i++) if (sc >= BASE_TIERS[i][0]) t = i; return t; }
+
 const PERKS = { 2: ['hp', 'Hardy', '+10 max health'], 3: ['arm', 'Strong Arm', 'Throw your hook 15% farther'], 4: ['reel', 'Quick Reel', 'Reel in 25% faster'], 5: ['lungs', 'Deep Lungs', '+25% breath underwater'], 6: ['gut', 'Iron Gut', 'Hunger and thirst drain 15% slower'], 7: ['spear', 'Harpooner', '+20% spear damage'], 8: ['swim', 'Strong Stroke', 'Swim 15% faster'], 9: ['hp', 'Weathered', '+10 max health'], 10: ['tough', 'Scarred Hide', 'Shark bites hurt 15% less'] };
 
 export const progress = {
@@ -95,7 +110,12 @@ export const progress = {
     b.on('pickup', (id, k) => { st()['got_' + id] = n('got_' + id) + k; });
     b.on('stat', (k) => { st()[k] = n(k) + 1; this.xpFor(k); });
     b.on('crafted', (id) => { st()['craft_' + id] = n('craft_' + id) + 1; this.addXP(ITEMS[id].cat === 'place' ? 6 : 3); });
-    b.on('built', (piece) => { st()['built_' + piece] = n('built_' + piece) + 1; this.addXP(piece === 'foundation' ? 3 : 2); });
+    b.on('built', (piece, pos, lvl) => {
+      st()['built_' + piece] = n('built_' + piece) + 1; st().built = n('built') + 1;
+      this.addXP((piece === 'foundation' ? 3 : 2) + (lvl || 0));
+      if (pos && PIECES[piece] && PIECES[piece].score) G.bus.emit('buildscore', PIECES[piece].score + (lvl || 0) * 4, pos);
+    });
+    b.on('raft:changed', () => this.checkBase());
     b.on('placed', () => this.addXP(5));
     b.on('caught', (id) => { st().fish = n('fish') + 1; st()['caught_' + id] = n('caught_' + id) + 1; this.addXP(id === 'glimmer' ? 25 : 6); });
     b.on('shark:killed', (tier, boss) => {
@@ -126,6 +146,21 @@ export const progress = {
     this.eventT = 150;
   },
 
+  checkBase() {
+    if (!G.state || !G.started) return;
+    const sc = baseScore(); const t = baseTier(sc);
+    G.state.baseScore = sc;
+    const best = G.state.baseTier || 0;
+    if (t > best) {
+      G.state.baseTier = t;
+      if (best > 0 || t > 1) { // no fanfare for the starting raft
+        const reward = 15 * t;
+        profile.addPearls(reward, 'Base upgrade');
+        this.addXP(25 * t);
+        G.bus.emit('base:tier', t, BASE_TIERS[t][1], reward);
+      }
+    }
+  },
   xpFor(k) {
     const map = { debris: 1, barrel: 4, purified: 5, cooked: 4, harvest: 4, smelted: 5, gathered: 2, caches: 20, netted: 0.5, repair: 1, supply: 15, gullscare: 3, scoop: 0 };
     if (map[k]) this.addXP(map[k]);

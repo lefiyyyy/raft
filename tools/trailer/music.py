@@ -56,7 +56,7 @@ def hat(g=0.25, open_=False):
 def saw(freq, n, det=0.0):
     t = np.arange(n) / SR; return 2 * ((t * freq * (1 + det)) % 1) - 1
 def supersaw(freqs, dur, g=0.12):
-    n = int(dur * SR); x = np.zeros(n)
+    n = int(round(dur * SR)); x = np.zeros(n)
     for f in freqs:
         for k, dt in enumerate([-0.011, -0.004, 0, 0.005, 0.012]): x += saw(f, n, dt) * (0.7 if k != 2 else 1)
     X = np.fft.rfft(x); fr = np.fft.rfftfreq(n, 1 / SR); X *= 1 / (1 + (fr / 4200) ** 2); x = np.fft.irfft(X, n)

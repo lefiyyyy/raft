@@ -35,6 +35,8 @@ export const juice = {
     b.on('perfect', () => this.perfect());
     b.on('shark:dmg', (dmg, pos, crit) => { this.worldText((crit ? 'CRIT ' : '') + Math.round(dmg), pos, crit ? 'dmg crit' : 'dmg'); this.hitmarker(); });
     b.on('levelup', (lv, perk) => this.levelBurst(lv, perk));
+    b.on('buildscore', (n, pos) => this.worldText('+' + n, pos, 'build'));
+    b.on('base:tier', (t, name, reward) => this.baseBurst(t, name, reward));
     b.on('xpgain', (x, pos) => { if (x >= 5 && pos) this.worldText('+' + Math.round(x) + ' XP', pos, 'xp'); });
   },
   updatePearls(bump = true) {
@@ -116,6 +118,13 @@ export const juice = {
     list.forEach((it, i) => setTimeout(() => audio.ui(RAR_SND[it.r], it.r >= 3 ? 0.8 : 0.45, 1 + i * 0.05), 80 + i * 120));
     if (best >= 4) { const f = document.createElement('div'); f.className = 'goldflash'; this.layer.appendChild(f); setTimeout(() => f.remove(), 1200); }
     clearTimeout(this._lt); this._lt = setTimeout(() => { w.innerHTML = ''; }, 3200 + list.length * 140);
+  },
+  baseBurst(t, name, reward) {
+    this.layer.querySelectorAll('.lvburst').forEach((x) => x.remove());
+    const e = document.createElement('div'); e.className = 'lvburst base';
+    e.innerHTML = `<div class="rays"></div><div class="lvp">BASE UPGRADED</div><div class="lvn">${esc(name)}</div><div class="lvd">+${reward} Pearls · rating ${'★'.repeat(Math.min(8, t))}</div>`;
+    this.layer.appendChild(e); setTimeout(() => e.remove(), 3000);
+    audio.ui('levelup2', 0.8, 0.9);
   },
   levelBurst(lv, perk) {
     this.layer.querySelectorAll('.lvburst').forEach((x) => x.remove());

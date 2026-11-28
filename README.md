@@ -32,6 +32,18 @@ The build uses only relative paths, ~6.5 MB in total (well under the 20 MB mobil
 - **Procedural islands:** atolls, rocky islands and wrecks with palms, fruit bushes, ore boulders, reef, seaweed, clay, scrap and loot caches.
 - **Audio:** CC0 ambience and SFX with 3D positioning and underwater muffling. A generative ambient score shifts with day, night, storms, islands and danger.
 
+## Building
+
+- Five storeys: floors, pillars, walls, stairs and stations work on every level (deck + four upper floors).
+- Floors rest on pillars or walls of the storey below and may reach two cells out from a supported floor.
+  Remove a support and everything that depended on it comes down.
+- Pieces: foundation, floor, wall, window, doorway (walk-through), railing, pillar, stairs, thatch roof, dismantle.
+- Look up to build the storey above, look down to extend the floor you stand on. Hold the button and sweep to build fast.
+- Base rating: every piece and every storey adds points (shown while holding the hammer). Nine ratings from
+  Driftwood Raft to Legend of the Deep; each new rating pays Pearls and XP with a fanfare. Height achievements:
+  Crow's Nest, Skyline, Stilt Fort, Sea Citadel.
+- Old saves load unchanged (their upper floor becomes storey 2).
+
 ## Main menu, worlds and Shop
 
 - **Worlds:** up to four save slots, each with a live thumbnail, day, raft size, distance, rank and its own difficulty. Saves live under `driftwake_world_<id>`; the profile (Pearls, cosmetics, boosts, world list) under `driftwake_profile_v1`.
