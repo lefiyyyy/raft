@@ -13,7 +13,7 @@ random.seed(7)
 
 # ---------- schedule ----------
 punch = np.zeros(N); ca = np.zeros(N); shake = np.zeros(N); flash = np.zeros(N); flashcol = [(255, 255, 255)] * N
-whip = np.zeros(N); glitch = np.zeros(N)
+whip = np.zeros(N); glitch = np.zeros(N); zoomb = np.zeros(N)
 
 def impulse(arr, g, amp, decay, length):
     amp *= K if arr is not flash else 1
@@ -29,7 +29,8 @@ cuts = {
     'perfect_throw': 'flash', 'triple_haul': 'punch', 'loot': 'whip', 'shark_crits': 'glitch', 'kill': 'flash',
     'rankup': 'whip', 'style_orbit': 'goldflash', 'underwater': 'whip', 'storm': 'glitch', 'island': 'whip', 'lunge': 'punch', 'end': 'bigflash',
     'mega_reveal': 'flash', 'glowup': 'whip', 'monster_haul': 'punch', 'legendary_loot': 'whip', 'style_swaps': 'goldflash',
-    'elder_breach': 'flash', 'finale': 'flash'
+    'elder_breach': 'flash', 'finale': 'flash',
+    'giant_reveal': 'bigflash', 'giant_tower': 'punch', 'build_rush': 'whip'
 }
 K = float(os.environ.get('FX', '1.0'))
 for name, kind in cuts.items():
@@ -45,6 +46,11 @@ for name, kind in cuts.items():
         impulse(punch, g, 0.06, 0.7, 6)
     elif kind == 'glitch': impulse(glitch, g, 1.0, 0.55, 5); impulse(ca, g, 14, 0.6, 6); impulse(punch, g, 0.07, 0.7, 6)
 
+if 'giant_reveal' in S:
+    g0 = S['giant_reveal']['start']
+    for k, a in [(-6, 0.15), (-5, 0.3), (-4, 0.5), (-3, 0.7), (-2, 0.9), (-1, 1.0)]:
+        if 0 <= g0 + k < N: zoomb[g0 + k] = a
+
 for e in events:
     g, n = e['g'], e['n']
     if n == 'breach': impulse(shake, g, 16, 0.86, 22); impulse(ca, g, 10, 0.75, 10); impulse(punch, g, 0.06, 0.8, 10)
@@ -56,6 +62,7 @@ for e in events:
     elif n == 'levelup': fl(g, 0.32, (255, 214, 140), (1.0, 0.3)); impulse(punch, g, 0.1, 0.75, 10)
     elif n == 'loot': impulse(punch, g, 0.06, 0.72, 7)
     elif n == 'swap': fl(g, 0.42, (255, 240, 220), (1.0, 0.15)); impulse(punch, g, 0.06, 0.6, 5)
+    elif n == 'build': impulse(punch, g, 0.045, 0.6, 4); fl(g, 0.18, (255, 236, 200), (1.0,))
     elif n == 'bolt': impulse(ca, g, 10, 0.7, 6); impulse(shake, g, 10, 0.7, 8)
     elif n == 'lunge': impulse(shake, g + 4, 22, 0.88, 18); impulse(ca, g + 4, 16, 0.8, 14); impulse(glitch, g + 9, 0.8, 0.6, 3)
 
@@ -88,6 +95,12 @@ def whipblur(img, a):
         acc += np.roll(arr, int((k - n // 2) * amp / n), axis=1)
     return Image.fromarray((acc / n).astype(np.uint8))
 
+def zoomblur(img, a):
+    acc = np.zeros((H, W, 3), np.float32); n = 7
+    for k in range(n):
+        acc += np.asarray(scale_about(img, 1 + a * 0.22 * k / (n - 1))).astype(np.float32)
+    return Image.fromarray((acc / n).astype(np.uint8))
+
 def glitchify(img, a):
     arr = np.asarray(img).copy()
     rng = random.Random(int(a * 1000))
@@ -112,6 +125,7 @@ for g in range(N):
     if img.size != (W, H): img = img.resize((W, H), Image.LANCZOS)
     img = grade(img)
     if whip[g] > 0: img = whipblur(img, whip[g])
+    if zoomb[g] > 0: img = zoomblur(scale_about(img, 1 + zoomb[g] * 0.25), zoomb[g])
     sh = shake[g] * (W / 1920)
     dx = random.uniform(-1, 1) * sh; dy = random.uniform(-1, 1) * sh
     z = 1 + punch[g] + (2.2 * sh / W if sh else 0) + 0.004

@@ -52,6 +52,7 @@ const fs = require('fs'); const path = require('path');
     B.on('shark:killed', () => window.__mark('kill'));
     B.on('levelup', () => window.__mark('levelup'));
     B.on('loot', () => window.__mark('loot'));
+    B.on('base:tier', () => window.__mark('levelup'));
   });
   await page.evaluate(() => window.__vclock.start());
   for (let k = 0; k < 20; k++) { await page.evaluate(() => window.__vclock.step(1000 / 30)); await page.evaluate(() => window.__vclock.realFrame()); }

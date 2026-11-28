@@ -14,7 +14,7 @@ music = np.zeros((L, 2), np.float32)
 rng = np.random.default_rng(3)
 BEAT = 14 / FPS
 S = {s['name']: s['start'] / FPS for s in meta['shots']}
-DROP = S.get('mega_reveal', S.get('perfect_throw', 48 / FPS))  # first downbeat
+DROP = S.get('giant_reveal', S.get('mega_reveal', S.get('perfect_throw', 48 / FPS)))  # first downbeat
 UW0, UW1 = S['underwater'], S['storm']
 END = S['end']
 
@@ -150,9 +150,9 @@ ch = supersaw([E(m) for m in [52, 59, 64, 67, 71]], DUR - END + 0.6, 0.5)
 ch *= np.exp(-np.arange(len(ch)) / SR * 1.4); put(music, END, st(ch, 0.2))
 
 # ---- transitions ----
-for name in ['loot', 'rankup', 'underwater', 'island', 'glowup', 'legendary_loot']:
+for name in ['loot', 'rankup', 'underwater', 'island', 'glowup', 'legendary_loot', 'build_rush']:
     if name in S: put(mix, S[name] - 0.28, whoosh(0.42, 0.45))
-for name in ['perfect_throw', 'kill', 'style_orbit', 'storm', 'mega_reveal', 'style_swaps', 'elder_breach', 'finale']:
+for name in ['perfect_throw', 'kill', 'style_orbit', 'storm', 'mega_reveal', 'style_swaps', 'elder_breach', 'finale', 'giant_tower']:
     if name in S: put(music, S[name], boom(0.18))
 
 # ---- gameplay SFX on events ----
@@ -165,6 +165,7 @@ for e in meta['events']:
     elif n_ == 'kill': sfx('growl2', t, 0.8, 0.8); sfx('splash_big', t + 0.15, 0.8); sfx('pearl', t + 0.4, 0.5)
     elif n_ == 'levelup': sfx('levelup2', t, 0.75)
     elif n_ == 'swap': sfx('equip', t, 0.55)
+    elif n_ == 'build': sfx('hammer2', t, 0.6, 1.0 + (int(t * 30) % 3) * 0.06)
     elif n_ == 'breach' and t > 1.0: sfx('splash_big', t, 0.9, 0.8); sfx('growl2', t, 0.6, 0.9)
     elif n_ == 'bolt': sfx('thunder', t, 0.9)
 if 'island' in S: sfx('gull1', S['island'] + 0.2, 0.5); sfx('gull1', S['island'] + 0.75, 0.35, 1.1)

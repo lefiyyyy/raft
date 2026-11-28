@@ -446,7 +446,7 @@ export const tools = {
     let tl = lvl;
     let hit = null;
     if (piece === 'floor' || piece === 'roof') {
-      const up = lvl < MAX_LVL ? this.rayRaftPlane(cam, lvlY(lvl + 1)) : null;
+      const up = lvl < MAX_LVL || piece === 'roof' ? this.rayRaftPlane(cam, lvlY(lvl + 1)) : null; // a roof may cap the top storey
       if (up) { hit = up; tl = lvl + 1; }
       else if (piece === 'floor' && lvl >= 1) { hit = this.rayRaftPlane(cam, deckY); tl = lvl; }
     } else hit = this.rayRaftPlane(cam, deckY);
