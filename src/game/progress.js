@@ -92,7 +92,7 @@ const NOTES = [
 ];
 
 // Base rating: every piece adds to it, height counts extra. Tiers pay out once.
-export const BASE_TIERS = [[0, 'Driftwood Raft'], [160, 'Raft Camp'], [420, 'Floating Hut'], [850, 'Sea House'], [1500, 'Stilt Fort'], [2500, 'Floating Town'], [3900, 'Sea Citadel'], [5800, 'Leviathan Keep'], [8500, 'Legend of the Deep']];
+export const BASE_TIERS = [[0, 'Driftwood Raft'], [50, 'Raft Camp'], [200, 'Floating Hut'], [500, 'Sea House'], [1000, 'Stilt Fort'], [1800, 'Floating Town'], [3000, 'Sea Citadel'], [4600, 'Leviathan Keep'], [7000, 'Legend of the Deep']];
 export function baseScore() {
   let sc = raft.cells.size * PIECES.foundation.score + raft.floors.size * PIECES.floor.score + raft.pillars.size * PIECES.pillar.score + raft.stairs.size * PIECES.stairs.score + raft.roofs.size * PIECES.roof.score;
   for (const e of raft.edges.values()) sc += e.type === 'net' ? 6 : (PIECES[e.type] ? PIECES[e.type].score : 0);
@@ -151,9 +151,10 @@ export const progress = {
     const sc = baseScore(); const t = baseTier(sc);
     G.state.baseScore = sc;
     const best = G.state.baseTier || 0;
+    if (!this._baseSeen) { this._baseSeen = true; if (t > best) G.state.baseTier = t; return; } // loading a world: no fanfare
     if (t > best) {
       G.state.baseTier = t;
-      if (best > 0 || t > 1) { // no fanfare for the starting raft
+      {
         const reward = 15 * t;
         profile.addPearls(reward, 'Base upgrade');
         this.addXP(25 * t);

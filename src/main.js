@@ -22,6 +22,7 @@ import { shark } from './game/shark.js';
 import { islands } from './world/islands.js';
 import { raft, edgeKey } from './game/raft.js';
 import { pets } from './game/pets.js';
+import { tutorial } from './game/tutorial.js';
 import { fauna } from './world/fauna.js';
 import { byId } from './game/shopdata.js';
 import { inv } from './game/inventory.js';
@@ -126,7 +127,7 @@ async function boot() {
   setLoading(1);
 
   ui.open('title');
-  if (location.search.includes('debug')) window.__dw = { juice, STATIONS, input, G, game, shark, islands, raft, player, env, inv, ui, debris, tools, progress, ocean, camera, THREE, post, U, profile, cosmetics, particles, renderer, audio, sdk, edgeKey, pets, fauna, byId, toolView };
+  if (location.search.includes('debug')) window.__dw = { juice, STATIONS, input, G, game, shark, islands, raft, player, env, inv, ui, debris, tools, progress, ocean, camera, THREE, post, U, profile, cosmetics, particles, renderer, audio, sdk, edgeKey, pets, fauna, byId, toolView, tutorial };
   const ld = document.getElementById('loading');
   ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
   sdk.loadingStop();

@@ -63,6 +63,13 @@ export const game = {
     b.on('tomenu', () => this.toMenu());
     b.on('useboost', (id) => this.useBoost(id));
     b.on('tutorial:done', () => { if (!shark.alive && shark.respawnT > 60) shark.respawnT = 30; });
+    // the first shark of a session makes an entrance: it dives beside the raft and bursts out of the water
+    b.on('shark:spawn', (tier) => {
+      if (this._sharkIntro || tier >= 4 || !G.started || player.platform !== 'raft' || G.settings.difficulty === 'peaceful') return;
+      this._sharkIntro = true;
+      const a = rand(0, Math.PI * 2); shark.pos.set(player.world.x + Math.cos(a) * 26, -6, player.world.z + Math.sin(a) * 26);
+      shark.state = 'breachPrep'; shark.timer = 7;
+    });
     b.on('respawn', () => { player.respawn(); audio.play('gasp', { vol: 0.8 }); this.save(); });
     b.on('sleep', () => this.sleep());
     b.on('beacon:lit', (isle) => this.lightBeacon(isle));
@@ -144,11 +151,13 @@ export const game = {
       inv.reset(); raft.newRaft(); player.reset(); player.pos.set(0.75, C.DECK, 0.75); player.hp = 100; player.food = 82; player.water = 78; player.o2 = 30; player.yaw = Math.atan2(-Math.cos(G.state.currentDir), -Math.sin(G.state.currentDir)); player.pitch = -0.12;
       islands.nextAt = 150;
       env.timeOfDay = 0.29; env.day = 1; env.setWeather('clear');
-      shark.tier = 0; shark.respawnT = profile.d.tutorialDone ? 35 : 9999;
+      shark.tier = 0; shark.respawnT = profile.d.tutorialDone ? 20 : 9999; // the tutorial brings the shark in itself
       inv.add('hook_plastic', 1, true);
       for (let i = 0; i < 9; i++) { const k = ['plank', 'plastic', 'leaf'][i % 3]; const a = rand(-0.8, 0.8); debris.spawn(k, Math.cos(G.state.currentDir + Math.PI + a) * rand(-14, -40) + rand(-6, 6), Math.sin(G.state.currentDir + Math.PI + a) * rand(-14, -40) + rand(-6, 6)); }
     } else this.load(data);
     G.started = true; G.paused = false;
+    progress._baseSeen = false; progress.checkBase(); // remember the current base rating without a fanfare
+    this._sharkIntro = false;
     ui.close();
     sdk.gameplayStart();
     progress.daily();

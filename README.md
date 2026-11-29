@@ -32,6 +32,15 @@ The build uses only relative paths, ~6.5 MB in total (well under the 20 MB mobil
 - **Procedural islands:** atolls, rocky islands and wrecks with palms, fruit bushes, ore boulders, reef, seaweed, clay, scrap and loot caches.
 - **Audio:** CC0 ambience and SFX with 3D positioning and underwater muffling. A generative ambient score shifts with day, night, storms, islands and danger.
 
+## First minute (new players)
+
+The tutorial is short and action-first (about 5 s of reading in total): look, walk, a guaranteed TRIPLE HAUL on
+the first cast, the shark bursts out of the water next to you (~15 s in) and bites the raft — you get a spear and
+drive it off (+25 Pearls), a golden Lucky Flotsam drifts by, then you get a hammer and place your first foundation,
+which immediately earns the first base rating (Raft Camp) with a fanfare. Every step gives XP, so the first rank-up
+lands within the first minute. Returning players meet the first shark of each session ~20 s in with a breach
+beside the raft.
+
 ## Building
 
 - Five storeys: floors, pillars, walls, stairs and stations work on every level (deck + four upper floors).

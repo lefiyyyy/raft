@@ -759,3 +759,5 @@ html, body {
 .touch-ui .basechip { top: calc(var(--top) + 4.2rem); min-width: 12rem; padding: .3rem .6rem .35rem; }
 .touch-ui .basechip .bn { font-size: .9rem; } .touch-ui .basechip .bs { font-size: .8rem; }
 .touch-ui.portrait .basechip { top: calc(var(--top) + var(--mb) * 3 + var(--g) * 3 + 4.6rem); }
+.tut-card.danger { border-color: rgba(255, 90, 70, 0.75); box-shadow: 0 14px 40px rgba(0,0,0,.5), 0 0 34px -8px rgba(255, 80, 60, .7); }
+.tut-card.danger .tut-title { color: #ff8a7a; }
