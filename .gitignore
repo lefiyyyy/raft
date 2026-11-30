@@ -1,4 +1,4 @@
 node_modules/
-dist/
 *.zip
+!submission/raftbite-crazygames.zip
 .DS_Store
